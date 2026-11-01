@@ -3,16 +3,77 @@
 
 import type { FabricSelection, WizardSelections } from "@/src/components/wizard/WizardContext";
 import { fabricFamilies } from "@/src/config/fabrics.config";
-import { measurementFields, parseMeasurement, type MeasurementFieldId } from "@/src/config/measurements.config";
+import {
+  fieldsOf,
+  findMeasurementStep,
+  isMeasurementStep,
+  measurementFields,
+  parseMeasurement,
+  type MeasurementFieldId,
+} from "@/src/config/measurements.config";
 import {
   choiceSteps,
   conditionalSteps,
   monogramStyles,
   optionSteps,
   sanitizeMonogramText,
+  wizardSteps,
   type ChoiceStepId,
   type OptionStepId,
+  type WizardStepId,
 } from "@/src/config/steps.config";
+
+/** True when the step is shown for these selections (conditionalSteps in steps.config.ts). */
+export function isStepActive(step: WizardStepId, selections: WizardSelections): boolean {
+  const rule = conditionalSteps[step];
+  return !rule || selections[rule.step] === rule.option;
+}
+
+/** The steps the customer goes through, in order, for the current selections. */
+export function activeSteps(selections: WizardSelections): WizardStepId[] {
+  return wizardSteps.filter((step) => isStepActive(step, selections));
+}
+
+/** True when the customer may continue past this step with these selections. */
+export function isStepComplete(step: WizardStepId, selections: WizardSelections): boolean {
+  if (step === "fabric" || step === "pantsFabric") return selections[step]?.swatch !== undefined;
+  // The monogram is optional; once letters are typed, a style must be chosen.
+  if (step === "monogram") return !selections.monogramText || selections.monogramStyle !== undefined;
+  // The note is optional; the summary has nothing to choose.
+  if (step === "tailorNote" || step === "summary") return true;
+  // A measurement screen is complete when every value on it is saved.
+  if (isMeasurementStep(step)) {
+    const config = findMeasurementStep(step);
+    return !!config && fieldsOf(config).every((f) => selections.measurements?.[f] !== undefined);
+  }
+  return selections[step] !== undefined;
+}
+
+/**
+ * True when every step shown for these selections is complete, so the order can be priced and
+ * submitted: fabric and swatch, every shown option and choice, the pants fabric after YES, a
+ * monogram style when letters were typed, and all 15 measurements.
+ */
+export function isCompleteSelections(selections: WizardSelections): boolean {
+  return activeSteps(selections)
+    .filter((step) => step !== "summary")
+    .every((step) => isStepComplete(step, selections));
+}
+
+/**
+ * parseSelections() plus the completeness check, for a finished order from outside the wizard.
+ * An empty monogram text means no monogram, so its style is dropped. Returns null if anything is
+ * invalid or incomplete.
+ */
+export function parseCompleteSelections(raw: unknown): WizardSelections | null {
+  const parsed = parseSelections(raw);
+  if (!parsed) return null;
+  if (!parsed.monogramText) {
+    delete parsed.monogramText;
+    delete parsed.monogramStyle;
+  }
+  return isCompleteSelections(parsed) ? parsed : null;
+}
 
 /**
  * The fabric the pants are made in: the separate pants fabric after YES, otherwise the

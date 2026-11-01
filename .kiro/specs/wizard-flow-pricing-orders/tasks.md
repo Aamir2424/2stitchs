@@ -8,7 +8,7 @@ The step order (requirement 1), the waistcoat condition (requirement 2), the cli
 pants branch (requirement 3) and the measurement screens (requirement 4) are already implemented
 and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them; none rebuilds them.
 
-- [ ] 1. Share the step rules between client and server
+- [x] 1. Share the step rules between client and server
   - Move `isStepActive`, `activeSteps` and `isStepComplete` unchanged from `WizardContext.tsx` to
     `src/lib/selections.ts`, and import them in `WizardContext.tsx`.
   - Add `isCompleteSelections()` and `parseCompleteSelections()` (design §1), including dropping

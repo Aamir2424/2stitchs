@@ -2,11 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from "react";
 import { fabricFamilies, type FabricFamilyId, type SwatchIdFor } from "@/src/config/fabrics.config";
-import { effectivePantsFabric } from "@/src/lib/selections";
+import { activeSteps, effectivePantsFabric, isStepActive, isStepComplete } from "@/src/lib/selections";
 import {
-  fieldsOf,
-  findMeasurementStep,
-  isMeasurementStep,
   measurementFields,
   parseMeasurement,
   type MeasurementFieldId,
@@ -66,18 +63,8 @@ type Action =
   | { type: "clearAll" }
   | { type: "goTo"; step: WizardStepId };
 
-/** True when the step is shown for these selections (conditionalSteps in steps.config.ts). */
-function isStepActive(step: WizardStepId, selections: WizardSelections): boolean {
-  const rule = conditionalSteps[step];
-  return !rule || selections[rule.step] === rule.option;
-}
-
-/** The steps the customer goes through, in order, for the current selections. */
-function activeSteps(selections: WizardSelections): WizardStepId[] {
-  return wizardSteps.filter((step) => isStepActive(step, selections));
-}
-
-// The pants-fabric rule lives in src/lib/selections.ts so the server can use it too.
+// The step rules (isStepActive, activeSteps, isStepComplete) and the pants-fabric rule live in
+// src/lib/selections.ts, so the server checks a submitted order the same way.
 export { effectivePantsFabric };
 
 function reducer(state: WizardState, action: Action): WizardState {
@@ -140,20 +127,6 @@ function reducer(state: WizardState, action: Action): WizardState {
       if (action.step === state.step || !isStepActive(action.step, state.selections)) return state;
       return { ...state, step: action.step };
   }
-}
-
-function isStepComplete(step: WizardStepId, selections: WizardSelections): boolean {
-  if (step === "fabric" || step === "pantsFabric") return selections[step]?.swatch !== undefined;
-  // The monogram is optional; once letters are typed, a style must be chosen.
-  if (step === "monogram") return !selections.monogramText || selections.monogramStyle !== undefined;
-  // The note is optional; the summary has nothing to choose.
-  if (step === "tailorNote" || step === "summary") return true;
-  // A measurement screen is complete when every value on it is saved.
-  if (isMeasurementStep(step)) {
-    const config = findMeasurementStep(step);
-    return !!config && fieldsOf(config).every((f) => selections.measurements?.[f] !== undefined);
-  }
-  return selections[step] !== undefined;
 }
 
 export type WizardContextValue = {
