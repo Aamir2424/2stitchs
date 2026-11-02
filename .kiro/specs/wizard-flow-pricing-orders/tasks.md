@@ -76,7 +76,8 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
     calls `clearAll()` after a successful submission.
   - _Requirements: 9.9, 9.10_
 
-- [ ] 9. End-to-end check
+- [x] 9. End-to-end check (done through the temporary route; repeat the submit and confirmation
+  part once tasks 7–8 are unblocked)
   - Walk the wizard four times: 2-Piece with pants NO, 3-Piece with pants YES, the screen 26 order
     and E6. Check each summary total against design.md.
   - Submit each order through the task 6 route (or the real control once task 7 exists), then open
