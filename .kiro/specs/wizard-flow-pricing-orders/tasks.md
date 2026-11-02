@@ -36,7 +36,7 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
     note unchanged. Compare with `reference/screen_26.png`; the layout must match as before.
   - _Requirements: 6.2, 7.5, 7.7, 8.1–8.3_
 
-- [ ] 4. Order record format and parsing
+- [x] 4. Order record format and parsing
   - In `src/server/orders.ts`, add the `OrderRecord` type (design §4). Make `parseOrder()` require
     `schemaVersion: 1`, a valid `customerEmail` and `parseCompleteSelections()`.
   - Keep `ProductionOrder` free of `pricing` and `customerEmail`.

@@ -3,23 +3,60 @@ import "server-only";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { WizardSelections } from "@/src/components/wizard/WizardContext";
-import { parseSelections } from "@/src/lib/selections";
+import { parseCompleteSelections } from "@/src/lib/selections";
 import { requireAdminSession } from "./admin-auth";
 
 // Submitted orders for the admin production ticket (data access layer). Every read checks the
 // admin session itself, so no caller can get order data without one.
 //
-// INTERIM STORE: no database or order-submission flow exists yet. Orders are read from JSON files
-// in the directory named by the ORDERS_DIR server environment variable (one "<order id>.json"
-// per order, outside public/). Nothing writes these files yet. Replace this module's internals
-// with the real database when it exists; the exported functions stay the same.
+// INTERIM STORE: no database exists yet. Orders are JSON files (OrderRecord, one "<order id>.json"
+// per order, outside public/) in the directory named by the ORDERS_DIR server environment variable.
+// Replace this module's internals with the real store when it is decided; the exported functions
+// stay the same.
 
+/**
+ * A submitted order as stored (spec section 6, mapped in .kiro/specs/wizard-flow-pricing-orders/
+ * design.md, "Data mapping"). The selections are a copy taken at submission time, including the
+ * 15 measurements; the total was computed on the server by calculatePrice().
+ */
+export type OrderRecord = {
+  schemaVersion: 1;
+  id: string;
+  status: "submitted";
+  /** Server time, ISO 8601. */
+  submittedAt: string;
+  customerName: string;
+  customerEmail: string;
+  selections: WizardSelections;
+  pricing: { total: number; currency: "AED"; vatIncluded: false };
+};
+
+/**
+ * What the production ticket receives. It deliberately has no pricing and no contact details,
+ * so neither can reach the ticket page.
+ */
 export type ProductionOrder = {
   id: string;
   customerName: string;
   submittedAt: string;
   selections: WizardSelections;
 };
+
+/** Customer name: trimmed, 1-100 characters. */
+export function parseCustomerName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.trim();
+  return name.length >= 1 && name.length <= 100 ? name : null;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Customer email: trimmed and lower-cased, at most 254 characters, of the form a@b.c. */
+export function parseCustomerEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  return email.length <= 254 && EMAIL.test(email) ? email : null;
+}
 
 export type OrderSummary = Pick<ProductionOrder, "id" | "customerName" | "submittedAt">;
 
@@ -37,15 +74,28 @@ function ordersDir(): string | null {
   return dir && path.isAbsolute(dir) ? dir : null;
 }
 
-/** Validates one stored order. Anything malformed is rejected as a whole. */
+/**
+ * Validates one stored order record (schemaVersion 1). Anything malformed or incomplete is
+ * rejected as a whole. Pricing and the email are checked but not returned: the ticket never
+ * receives them.
+ */
 function parseOrder(id: string, raw: unknown): ProductionOrder | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const { customerName, submittedAt, selections } = raw as Record<string, unknown>;
-  if (typeof customerName !== "string" || customerName.trim().length === 0 || customerName.length > 100) return null;
-  if (typeof submittedAt !== "string" || Number.isNaN(Date.parse(submittedAt))) return null;
-  const parsed = parseSelections(selections);
-  if (!parsed) return null;
-  return { id, customerName: customerName.trim(), submittedAt, selections: parsed };
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (r.schemaVersion !== 1 || r.id !== id || r.status !== "submitted") return null;
+  if (typeof r.submittedAt !== "string" || Number.isNaN(Date.parse(r.submittedAt))) return null;
+  const customerName = parseCustomerName(r.customerName);
+  if (!customerName || !parseCustomerEmail(r.customerEmail)) return null;
+  if (!isStoredPricing(r.pricing)) return null;
+  const selections = parseCompleteSelections(r.selections);
+  if (!selections) return null;
+  return { id, customerName, submittedAt: r.submittedAt, selections };
+}
+
+function isStoredPricing(value: unknown): value is OrderRecord["pricing"] {
+  if (typeof value !== "object" || value === null) return false;
+  const { total, currency, vatIncluded } = value as Record<string, unknown>;
+  return typeof total === "number" && Number.isFinite(total) && total > 0 && currency === "AED" && vatIncluded === false;
 }
 
 async function readOrder(dir: string, id: string): Promise<ProductionOrder | null> {
