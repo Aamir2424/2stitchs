@@ -51,7 +51,7 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
   - Verify: a written record is read back by `getOrder()`, and the `.tmp` file is never listed.
   - _Requirements: 9.5, 9.7, 10.5_
 
-- [ ] 6. `submitOrder` server action (no UI)
+- [x] 6. `submitOrder` server action (no UI)
   - Create `app/design/actions.ts` (design §5). It validates the selections and the customer, prices
     with `calculatePrice()` on the server, builds the record with `randomUUID` and the server time,
     and calls `createOrder()`.
