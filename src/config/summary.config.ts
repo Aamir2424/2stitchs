@@ -6,7 +6,7 @@
 import type { AssetKey } from "@/src/config/assets";
 import { optionSteps, type DeckCrop, type OptionIdFor, type OptionStepId } from "@/src/config/steps.config";
 
-/** Copy from the design (screen 26). The price is a placeholder until pricing is wired. */
+/** Copy from the design (screen 26). The total comes from calculatePrice() (src/lib/pricing.ts). */
 export const summaryCopy = {
   title: "SUMMARY",
   suitDesign: "SUIT DESIGN",
@@ -14,9 +14,8 @@ export const summaryCopy = {
   pantsFabric: "PANTS FABRIC",
   totalPrice: "TOTAL PRICE",
   excVat: "EXC. VAT",
-  /** PLACEHOLDER: shown instead of a total until calculatePrice() exists. */
+  /** Shown instead of a total only if the selections can't be priced (never via NEXT). */
   pricePlaceholder: "AED —",
-  pricePlaceholderLabel: "Total price not calculated yet",
   // Not in the design (added for the choices screen 26 has no tile for).
   sameAsJacket: "SAME AS JACKET",
   monogram: "MONOGRAM",

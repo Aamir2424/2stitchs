@@ -5,7 +5,8 @@ import { MeasurementsBlock, MonogramBlock, SummaryGrid, summaryGridWidth, TextBl
 import { summaryCopy, summaryLayout as L, vatNote } from "@/src/config/summary.config";
 import { monogramFontVariables } from "@/src/fonts/monogram";
 import { StepNav, StepTitle, trackLabel, trackWide } from "./StepChrome";
-import { useWizard } from "./WizardContext";
+import { calculatePrice, formatPrice, PricingError } from "@/src/lib/pricing";
+import { useWizard, type WizardSelections } from "./WizardContext";
 
 type Props = {
   onBack: () => void;
@@ -17,7 +18,7 @@ type Props = {
 /**
  * Screen 26: every choice the customer made, read from WizardContext. Steps that weren't shown
  * (the waistcoat unless 3-Piece, the pants fabric picker after NO) have no tile.
- * The total is a placeholder until calculatePrice() exists.
+ * The total comes from calculatePrice(), the same function the server uses at submission.
  */
 export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
   const titleId = useId();
@@ -40,7 +41,7 @@ export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
           variant="summary"
           marginTop={L.gridTop - (L.titleTop + L.titleBoxHeight)}
         />
-        <PriceBlock />
+        <PriceBlock total={totalText(selections)} />
       </div>
 
       <div className="mx-auto flex flex-col" style={{ width: summaryGridWidth, maxWidth: "100%", marginTop: L.detailsTop, gap: 32 }}>
@@ -63,8 +64,21 @@ function priceBottom() {
   return L.price.top + 13.16 + L.price.pillTop + 42 + L.price.noteTop + 10.36;
 }
 
+/**
+ * The formatted total, or the "AED —" placeholder if the selections can't be priced. NEXT never
+ * reaches the summary with incomplete selections; the server re-prices every order anyway.
+ */
+function totalText(selections: WizardSelections): string {
+  try {
+    return formatPrice(calculatePrice(selections));
+  } catch (error) {
+    if (error instanceof PricingError) return summaryCopy.pricePlaceholder;
+    throw error;
+  }
+}
+
 /** TOTAL PRICE pill, EXC. VAT and the VAT note (screen 26). Right edge on the 81px gutter. */
-function PriceBlock() {
+function PriceBlock({ total }: { total: string }) {
   const P = L.price;
   return (
     <div
@@ -76,11 +90,7 @@ function PriceBlock() {
         className="relative flex h-control w-cta items-center justify-center rounded-control bg-burgundy text-paper"
         style={{ marginTop: P.pillTop }}
       >
-        {/* PLACEHOLDER: no total until calculatePrice() exists. */}
-        <span className={`${trackWide} text-button`} aria-hidden>
-          {summaryCopy.pricePlaceholder}
-        </span>
-        <span className="sr-only">{summaryCopy.pricePlaceholderLabel}</span>
+        <span className={`${trackWide} text-button`}>{total}</span>
         <span
           className={`${trackLabel} absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-fine whitespace-nowrap`}
           style={{ left: `calc(100% - ${P.excVatRight}px)` }}

@@ -27,7 +27,7 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
     permanent tests is Prompt 17.
   - _Requirements: 6.1, 6.5–6.7, 7.1–7.7_
 
-- [ ] 3. Show the real total on the summary
+- [x] 3. Show the real total on the summary
   - In `SummaryStep.tsx`, `PriceBlock` shows `formatPrice(calculatePrice(selections))` (design §3),
     falling back to `summaryCopy.pricePlaceholder` ("AED —") if it throws.
   - Remove `pricePlaceholderLabel` from `summary.config.ts`, and update the comments that refer to
