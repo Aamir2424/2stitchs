@@ -18,7 +18,7 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
     `parseCompleteSelections`.
   - _Requirements: 1.4–1.6, 2.2–2.4, 3.4–3.7, 4.6, 5.3_
 
-- [ ] 2. Implement `calculatePrice()` and `formatPrice()`
+- [x] 2. Implement `calculatePrice()` and `formatPrice()`
   - Create `src/lib/pricing.ts` (design §2), reading amounts only from `fabrics.config.ts`
     (`basePrice`, swatch `priceDelta`), `steps.config.ts` (`jacketStyle`, `waistcoat`, `waistband`,
     `cuff` deltas; `monogramStep.priceDelta`; `priceCurrency`).
