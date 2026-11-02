@@ -29,9 +29,14 @@ without them the page only shows "ADMIN ACCESS IS NOT CONFIGURED." Never commit 
 | --- | --- |
 | `ADMIN_PASSWORD_HASH` | Output of `node scripts/hash-admin-password.mjs` (asks for the password, at least 12 characters). |
 | `ADMIN_SESSION_SECRET` | Random secret of at least 32 bytes, e.g. `openssl rand -base64 48`. Changing it logs everyone out. |
-| `ORDERS_DIR` | Directory holding one `<order-id>.json` per submitted order (interim store until a database exists). |
+| `ORDERS_DIR` | Absolute path of a directory holding one `<order-id>.json` per submitted order (interim store until a database exists). |
 
 The session cookie is `Secure` in production, so the site must be served over HTTPS.
+
+`ORDERS_DIR` is also **written to**: order submission saves each new order there
+(`createOrder()` in `src/server/orders.ts`). The directory must exist and be writable by the
+server. This interim store is for development only. It doesn't work on Vercel, whose file system is
+read-only, so production needs the order store or notification that is still to be decided.
 
 ## Learn More
 

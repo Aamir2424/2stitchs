@@ -44,7 +44,7 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
     no total, AED or email. Invalid or incomplete fixtures show "ORDER NOT FOUND".
   - _Requirements: 10.1–10.6, 11.1–11.5_
 
-- [ ] 5. Order store write (interim, development only)
+- [x] 5. Order store write (interim, development only)
   - Add `createOrder()` to `orders.ts`: an atomic temp-file write and rename into `ORDERS_DIR`,
     returning `notConfigured` when it is unset or not absolute (design §4). Document in `README.md`
     that `ORDERS_DIR` is now also written to and that it doesn't work on Vercel.

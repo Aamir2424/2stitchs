@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readdir, readFile } from "node:fs/promises";
+import { access, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { WizardSelections } from "@/src/components/wizard/WizardContext";
 import { parseCompleteSelections } from "@/src/lib/selections";
@@ -105,6 +105,38 @@ async function readOrder(dir: string, id: string): Promise<ProductionOrder | nul
   } catch {
     return null;
   }
+}
+
+/**
+ * Stores a new order. Only the order-submission action calls this. It needs no admin session:
+ * it is the public write path, and this module is server-only. The record is written to a hidden
+ * temp file and renamed into place, so a reader never sees a half-written order. An existing order
+ * with the same id is never replaced (ids are random UUIDs, so this is only a guard). Returns
+ * notConfigured if ORDERS_DIR is unset or not absolute; throws if the write fails.
+ *
+ * DEVELOPMENT ONLY: Vercel's file system is read-only, so production needs the store decided in
+ * open question Q3 (.kiro/specs/wizard-flow-pricing-orders/requirements.md).
+ */
+export async function createOrder(record: OrderRecord): Promise<{ status: "notConfigured" } | { status: "ok" }> {
+  const dir = ordersDir();
+  if (!dir) return { status: "notConfigured" };
+  if (!isOrderId(record.id)) throw new Error("Invalid order id.");
+  const finalPath = path.join(dir, `${record.id}.json`);
+  const tempPath = path.join(dir, `.${record.id}.tmp`);
+  try {
+    await writeFile(tempPath, JSON.stringify(record, null, 2), { encoding: "utf8", flag: "wx", mode: 0o600 });
+    await access(finalPath).then(
+      () => {
+        throw new Error("Order id already exists.");
+      },
+      () => undefined,
+    );
+    await rename(tempPath, finalPath);
+  } catch (error) {
+    await rm(tempPath, { force: true });
+    throw error;
+  }
+  return { status: "ok" };
 }
 
 /** Every valid stored order, newest first. */
