@@ -8,6 +8,7 @@ import {
   type SelectionIdFor,
 } from "@/src/config/steps.config";
 import ChoiceStep from "./ChoiceStep";
+import CustomerDetailsStep from "./CustomerDetailsStep";
 import FabricPicker from "./FabricPicker";
 import { findMeasurementStep } from "@/src/config/measurements.config";
 import MeasurementStep from "./MeasurementStep";
@@ -24,7 +25,7 @@ import { useWizard } from "./WizardContext";
 export default function Wizard() {
   const {
     currentStep, selections, select, selectFabricFamily, selectSwatch, setMonogramText, selectMonogramStyle, setTailorNote,
-    saveMeasurements, next, back, canGoNext, isFirstStep, isLastStep,
+    saveMeasurements, customer, setCustomerField, next, back, canGoNext, isFirstStep, isLastStep,
   } = useWizard();
   // Move focus to the new step's title only after the customer has navigated, not on page load.
   const [navigated, setNavigated] = useState(false);
@@ -72,6 +73,10 @@ export default function Wizard() {
 
   if (currentStep === "tailorNote") {
     return <TailorNoteStep key={currentStep} note={selections.tailorNote ?? ""} onNoteChange={setTailorNote} {...nav} />;
+  }
+
+  if (currentStep === "customerDetails") {
+    return <CustomerDetailsStep key={currentStep} customer={customer} onChange={setCustomerField} {...nav} />;
   }
 
   if (currentStep === "summary") {

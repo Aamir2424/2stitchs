@@ -251,7 +251,7 @@ Rate limiting is Q12.
 The owner's flow: wizard, then **details**, then **review** (the summary), then **SUBMIT ORDER**.
 There is no payment. The screens are built from existing controls and tokens, with no new design
 direction. The deck has no screen for them, so their copy comes from the owner (approved, below);
-only the error message wording is still open (Q14).
+only the wording of the submission failure messages is still open (Q14).
 
 **Approved copy** (owner, in the design's capitals except the subtitle):
 
@@ -262,8 +262,12 @@ only the error message wording is still open (Q14).
 | Field labels | `FULL NAME`, `EMAIL ADDRESS`, `PHONE NUMBER` |
 | Summary block caption | `CUSTOMER DETAILS` |
 | Submit control | `SUBMIT ORDER` |
+| Validation message, full name | `ENTER YOUR FULL NAME.` |
+| Validation message, email address | `ENTER A VALID EMAIL ADDRESS.` |
+| Validation message, phone number | `ENTER A PHONE NUMBER WITH 7 TO 15 DIGITS.` |
 
-No field hints, placeholder text or other copy is added.
+The three validation messages are approved exactly as written. No field hints, placeholder text or
+other copy is added.
 
 **6.1 Wizard state (`WizardContext.tsx`, Task 7.2).** The state becomes
 `{ step, selections, customer: CustomerDraft, submittedOrderId?: string }`. The customer draft is
@@ -280,7 +284,8 @@ No field hints, placeholder text or other copy is added.
 ...measurement steps, "customerDetails", "summary"]`, and `WizardStepId` gains `"customerDetails"`.
 That makes 28, 29 or 30 shown steps (requirement 1.3). `customerDetailsStep` config holds the field
 list (id, label, input type, autocomplete hint, max length) with the labels "FULL NAME", "EMAIL
-ADDRESS" and "PHONE NUMBER", the title "YOUR DETAILS" and the sentence-case subtitle. The summary's
+ADDRESS" and "PHONE NUMBER", the title "YOUR DETAILS", the sentence-case subtitle and the three
+approved validation messages (`errors`, one per field). The summary's
 caption "CUSTOMER DETAILS" and the label "SUBMIT ORDER" go in `summaryCopy` (`summary.config.ts`),
 next to the other summary copy. Prices and validation limits don't live in these configs.
 
@@ -296,7 +301,10 @@ with the same props as the other steps (`onNext`, `onBack`, `canGoNext`, `canGoB
   measurement input), each with a visible label, a native `type` (`text`, `email`, `tel`),
   `autoComplete` (`name`, `email`, `tel`) and `maxLength`.
 - A field is marked invalid only after the customer has left it (or tried to continue), using
-  `parseCustomerDetails` from section 1a. NEXT stays disabled until all three parse.
+  `parseCustomerDetails` from section 1a. NEXT stays disabled until all three parse. The field's
+  approved validation message (table above) then appears under it, linked with `aria-describedby`
+  and with `aria-invalid` set, and clears when the field is valid. Each message has a reserved row
+  in the screen 29 gap between fields, so showing one doesn't move anything.
 - No new tokens, colours or fonts.
 
 **6.4 `SummaryStep.tsx` (Task 7.3).**
@@ -322,10 +330,11 @@ with the same props as the other steps (`onNext`, `onBack`, `canGoNext`, `canGoB
   - `invalidOrder`, `unavailable` or a thrown error (network): a message is shown, the selections
     and details are kept, and the customer can try again.
 
-  The error and failure messages have no approved wording yet (Q14). They will be short, won't
-  mention payment, and are proposed in the task report and approved before they are committed. The
-  invalid state itself (marked field, `aria-invalid`, a linked message) doesn't depend on the
-  wording.
+  The three field validation messages are approved (table above). The **submission failure
+  messages** (for `invalidCustomer` on the summary, and for `invalidOrder`, `unavailable` and a
+  network error) have no approved wording yet (Q14). They will be short, won't mention payment, and
+  are proposed in the Task 7.3 report and approved before they are committed. The failure states
+  themselves (selections and details kept, retry possible) don't depend on the wording.
 
 **6.5 Confirmation page (Task 8, blocked on Q1).** It lives at `app/order/[id]/confirmation/page.tsx`.
 It checks the id with `isOrderId` and shows only an order-received message and the id. It doesn't

@@ -5,6 +5,7 @@
 
 import type { AssetKey } from "@/src/config/assets";
 import { measurementSteps, type MeasurementStepId } from "@/src/config/measurements.config";
+import type { CustomerField } from "@/src/lib/customer";
 
 /** Currency for every price shown in the wizard (steering file: prices are AED). */
 export const priceCurrency = "AED";
@@ -339,6 +340,44 @@ export const tailorNoteStep = {
   },
 } as const;
 
+/**
+ * Customer details step. Copy approved by the owner. The layout reuses the screen 29 profile
+ * inputs (measurements.config.ts) and the spacing the waistcoat step (screen 17) uses for its
+ * subtitle; the deck has no screen for this step. Validation rules live in src/lib/customer.ts.
+ */
+export const customerDetailsStep = {
+  title: "YOUR DETAILS",
+  // Sentence case, shown exactly as written (text-body, not uppercased).
+  subtitle: "Enter your contact information so we can follow up on your suit order.",
+  fields: [
+    { id: "name", label: "FULL NAME", type: "text", autoComplete: "name", autoCapitalize: "words" },
+    { id: "email", label: "EMAIL ADDRESS", type: "email", autoComplete: "email", autoCapitalize: "none" },
+    { id: "phone", label: "PHONE NUMBER", type: "tel", autoComplete: "tel", autoCapitalize: "none" },
+  ] as const satisfies readonly {
+    id: CustomerField;
+    label: string;
+    type: "text" | "email" | "tel";
+    autoComplete: string;
+    autoCapitalize: "words" | "none";
+  }[],
+  /**
+   * PROPOSED WORDING, NOT YET APPROVED (spec question Q14). Shown under a field after the customer
+   * leaves it with an invalid value. Do not commit these without the owner's approval.
+   */
+  errors: {
+    name: "ENTER YOUR FULL NAME.",
+    email: "ENTER A VALID EMAIL ADDRESS.",
+    phone: "ENTER A PHONE NUMBER WITH 7 TO 15 DIGITS.",
+  } as const satisfies Record<CustomerField, string>,
+  layout: {
+    /** Title box bottom to the subtitle: the same 14.5px as the waistcoat step's subtitle (screen 17). */
+    subtitleTop: 14.5,
+    /** Subtitle to the first label: the 46.5px most option steps leave between title and tiles. */
+    fieldsTop: 46.5,
+  },
+  reference: "reference/screen_29.png (nearest existing screen; this step has no reference)",
+} as const;
+
 /** Design steps in order (spec section 4.1, steps 1-15; fabric and swatch share one screen). */
 const designSteps = [
   "fabric",
@@ -358,18 +397,25 @@ const designSteps = [
   "tailorNote",
 ] as const satisfies readonly (SelectableStepId | FabricStepId | TextStepId)[];
 
+/**
+ * The customer's contact details (owner-confirmed order-request flow, requirement 12). Not a
+ * spec section 4.1 step and not in the deck: it follows the measurements and precedes the summary.
+ */
+export type CustomerDetailsStepId = "customerDetails";
+
 /** The summary (spec step 17, screen 26). */
 export type SummaryStepId = "summary";
 
-export type WizardStepId = (typeof designSteps)[number] | MeasurementStepId | SummaryStepId;
+export type WizardStepId = (typeof designSteps)[number] | MeasurementStepId | CustomerDetailsStepId | SummaryStepId;
 
 /**
  * Wizard step order: the design steps, the measurement screens (spec step 16), whose order
- * lives in measurements.config.ts, then the summary.
+ * lives in measurements.config.ts, the customer details, then the summary.
  */
 export const wizardSteps: readonly WizardStepId[] = [
   ...designSteps,
   ...measurementSteps.map((s) => s.step),
+  "customerDetails",
   "summary",
 ];
 

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from "react";
 import { fabricFamilies, type FabricFamilyId, type SwatchIdFor } from "@/src/config/fabrics.config";
+import type { CustomerDraft, CustomerField } from "@/src/lib/customer";
 import { activeSteps, effectivePantsFabric, isStepActive, isStepComplete } from "@/src/lib/selections";
 import {
   measurementFields,
@@ -49,7 +50,18 @@ export type FabricTarget = FabricStepId;
 
 // The current step is stored by id, because the list of shown steps changes with the
 // selections (waistcoat only for 3-Piece, pants fabric only after YES).
-type WizardState = { step: WizardStepId; selections: WizardSelections };
+//
+// The customer's contact details are held next to the selections, never inside them: they are not
+// part of the suit, so they never reach parseSelections(), calculatePrice() or the production
+// ticket (requirement 12.7). `submittedOrderId` is set once an order has been stored (Task 7.3).
+type WizardState = {
+  step: WizardStepId;
+  selections: WizardSelections;
+  customer: CustomerDraft;
+  submittedOrderId?: string;
+};
+
+const emptyCustomer: CustomerDraft = { name: "", email: "", phone: "" };
 
 type Action =
   | { type: "select"; step: SelectableStepId; option: string }
@@ -60,6 +72,8 @@ type Action =
   | { type: "selectMonogramStyle"; style: string }
   | { type: "setTailorNote"; note: string }
   | { type: "saveMeasurements"; values: Partial<Record<MeasurementFieldId, string>> }
+  | { type: "setCustomerField"; field: CustomerField; value: string }
+  | { type: "markSubmitted"; orderId: string }
   | { type: "clearAll" }
   | { type: "goTo"; step: WizardStepId };
 
@@ -121,8 +135,14 @@ function reducer(state: WizardState, action: Action): WizardState {
       const measurements = { ...state.selections.measurements, ...parsed };
       return { ...state, selections: { ...state.selections, measurements } };
     }
+    case "setCustomerField": {
+      if (!(action.field in emptyCustomer) || state.customer[action.field] === action.value) return state;
+      return { ...state, customer: { ...state.customer, [action.field]: action.value } };
+    }
+    case "markSubmitted":
+      return { ...state, submittedOrderId: action.orderId };
     case "clearAll":
-      return { step: wizardSteps[0], selections: {} };
+      return { step: wizardSteps[0], selections: {}, customer: emptyCustomer };
     case "goTo":
       if (action.step === state.step || !isStepActive(action.step, state.selections)) return state;
       return { ...state, step: action.step };
@@ -141,6 +161,13 @@ export type WizardContextValue = {
   isLastStep: boolean;
   /** True when the current step has a selection, so the customer may continue. */
   canGoNext: boolean;
+  /** What the customer has typed on the customer details step (not yet validated). */
+  customer: CustomerDraft;
+  /** Stores one typed value as it is; validation is src/lib/customer.ts. */
+  setCustomerField: (field: CustomerField, value: string) => void;
+  /** The id of the stored order, once submitted (Task 7.3); cleared by clearAll. */
+  submittedOrderId: string | undefined;
+  markSubmitted: (orderId: string) => void;
   select: <S extends SelectableStepId>(step: S, option: SelectionIdFor<S>) => void;
   /** Changes the jacket fabric ("fabric") or the separate pants fabric ("pantsFabric"). */
   selectFabricFamily: (target: FabricTarget, family: FabricFamilyId) => void;
@@ -165,7 +192,7 @@ const WizardContext = createContext<WizardContextValue | null>(null);
 
 /** Holds the wizard state in memory for the /design route. No persistence yet. */
 export function WizardProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, { step: wizardSteps[0], selections: {} });
+  const [state, dispatch] = useReducer(reducer, { step: wizardSteps[0], selections: {}, customer: emptyCustomer });
 
   const select = useCallback(<S extends SelectableStepId>(step: S, option: SelectionIdFor<S>) => {
     dispatch({ type: "select", step, option });
@@ -186,13 +213,18 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     (values: Partial<Record<MeasurementFieldId, string>>) => dispatch({ type: "saveMeasurements", values }),
     [],
   );
+  const setCustomerField = useCallback(
+    (field: CustomerField, value: string) => dispatch({ type: "setCustomerField", field, value }),
+    [],
+  );
+  const markSubmitted = useCallback((orderId: string) => dispatch({ type: "markSubmitted", orderId }), []);
   const clearAll = useCallback(() => dispatch({ type: "clearAll" }), []);
   const goTo = useCallback((step: WizardStepId) => dispatch({ type: "goTo", step }), []);
 
   const steps = useMemo(() => activeSteps(state.selections), [state.selections]);
   const currentStep = state.step;
   const stepIndex = steps.indexOf(currentStep);
-  const canGoNext = isStepComplete(currentStep, state.selections);
+  const canGoNext = isStepComplete(currentStep, state.selections, state.customer);
   const nextStep = steps[stepIndex + 1];
   const previousStep = steps[stepIndex - 1];
 
@@ -213,6 +245,10 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       isFirstStep: stepIndex === 0,
       isLastStep: stepIndex === steps.length - 1,
       canGoNext,
+      customer: state.customer,
+      setCustomerField,
+      submittedOrderId: state.submittedOrderId,
+      markSubmitted,
       select,
       selectFabricFamily,
       selectSwatch,
@@ -227,7 +263,8 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       goTo,
     }),
     [
-      state.selections, currentStep, stepIndex, steps, canGoNext, select, selectFabricFamily, selectSwatch, clear,
+      state.selections, state.customer, state.submittedOrderId, currentStep, stepIndex, steps, canGoNext, select,
+      selectFabricFamily, selectSwatch, clear, setCustomerField, markSubmitted,
       setMonogramText, selectMonogramStyle, setTailorNote, saveMeasurements, clearAll, next, back, goTo,
     ],
   );

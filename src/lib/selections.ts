@@ -3,6 +3,7 @@
 
 import type { FabricSelection, WizardSelections } from "@/src/components/wizard/WizardContext";
 import { fabricFamilies } from "@/src/config/fabrics.config";
+import { parseCustomerDetails, type CustomerDraft } from "@/src/lib/customer";
 import {
   fieldsOf,
   findMeasurementStep,
@@ -34,8 +35,13 @@ export function activeSteps(selections: WizardSelections): WizardStepId[] {
   return wizardSteps.filter((step) => isStepActive(step, selections));
 }
 
-/** True when the customer may continue past this step with these selections. */
-export function isStepComplete(step: WizardStepId, selections: WizardSelections): boolean {
+/**
+ * True when the customer may continue past this step with these selections. The customer details
+ * aren't part of the selections, so the details step needs the customer draft: without it the
+ * step is never complete.
+ */
+export function isStepComplete(step: WizardStepId, selections: WizardSelections, customer?: CustomerDraft): boolean {
+  if (step === "customerDetails") return customer !== undefined && parseCustomerDetails(customer).ok;
   if (step === "fabric" || step === "pantsFabric") return selections[step]?.swatch !== undefined;
   // The monogram is optional; once letters are typed, a style must be chosen.
   if (step === "monogram") return !selections.monogramText || selections.monogramStyle !== undefined;
@@ -52,11 +58,12 @@ export function isStepComplete(step: WizardStepId, selections: WizardSelections)
 /**
  * True when every step shown for these selections is complete, so the order can be priced and
  * submitted: fabric and swatch, every shown option and choice, the pants fabric after YES, a
- * monogram style when letters were typed, and all 15 measurements.
+ * monogram style when letters were typed, and all 15 measurements. The customer details and the
+ * summary are not part of the selections, so they are skipped.
  */
 export function isCompleteSelections(selections: WizardSelections): boolean {
   return activeSteps(selections)
-    .filter((step) => step !== "summary")
+    .filter((step) => step !== "summary" && step !== "customerDetails")
     .every((step) => isStepComplete(step, selections));
 }
 

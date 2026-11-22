@@ -79,8 +79,10 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
   sentence case, as written) "Enter your contact information so we can follow up on your suit
   order."; labels "FULL NAME", "EMAIL ADDRESS", "PHONE NUMBER"; summary caption "CUSTOMER DETAILS";
   button "SUBMIT ORDER", at the bottom of the final summary after everything the customer reviews.
-  Still open (Q14): the wording of the error messages, proposed in the task report and approved
-  before commit. Don't invent confirmation page design or copy.
+  **Approved validation messages** (Task 7.2): "ENTER YOUR FULL NAME.", "ENTER A VALID EMAIL
+  ADDRESS.", "ENTER A PHONE NUMBER WITH 7 TO 15 DIGITS.". Still open (Q14): the wording of the
+  submission failure messages (Task 7.3), proposed in that task's report and approved before commit.
+  Don't invent confirmation page design or copy.
 
   - [x] 7.1 Server: the phone number and shared customer validation
     - Create `src/lib/customer.ts` (design §1a): move `parseCustomerName` and `parseCustomerEmail`
@@ -99,7 +101,8 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
       `customerPhone` show ORDER NOT FOUND.
     - _Requirements: 9.3, 9.14, 10.1, 10.7, 11.3, 12.4, 12.6, 12.14_
 
-  - [ ] 7.2 Wizard: the `customerDetails` step
+  - [x] 7.2 Wizard: the `customerDetails` step (implemented; the owner approved the implementation
+    and the three validation messages; commit pending)
     - `steps.config.ts`: add `customerDetails` before `summary` in `wizardSteps`, the step id type
       and `customerDetailsStep` config with the approved title, subtitle and field labels
       (design §6.2).
@@ -108,15 +111,18 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
     - `WizardContext.tsx`: the customer draft, `setCustomerField`, `markSubmitted`,
       `submittedOrderId`, and `clearAll` resetting them (design §6.1).
     - New `CustomerDetailsStep.tsx`, rendered by `Wizard.tsx` (design §6.3). The subtitle is
-      sentence case in the existing `text-body` style, not uppercased; no other text is added.
+      sentence case in the existing `text-body` style, not uppercased; no other text is added
+      except the approved validation messages, which appear under a field after the customer
+      leaves it invalid (requirement 12.5).
     - No change to existing steps. The summary is untouched in this sub-task.
     - Verify in a browser: the shown-step counts are 28, 29 and 30 (requirement 1.3); the step comes
       after the last measurement screen and before the summary; NEXT is disabled until all three
       fields are valid and enabled after; the details survive BACK and NEXT; nothing is in storage,
       cookies or the URL; every other step still behaves as before (the Task 1 checks pass again).
       Open the step next to screen 29 and check the inputs match its style, and that the title is
-      "YOUR DETAILS", the subtitle shows in sentence case exactly as approved, and the labels read
-      "FULL NAME", "EMAIL ADDRESS" and "PHONE NUMBER".
+      "YOUR DETAILS", the subtitle shows in sentence case exactly as approved, the labels read
+      "FULL NAME", "EMAIL ADDRESS" and "PHONE NUMBER", and the three approved messages show
+      exactly as written, only after a field is left, without moving any input.
     - _Requirements: 1.1, 1.3, 1.4, 1.8, 1.9, 12.2–12.5, 12.7, 12.13_
 
   - [ ] 7.3 Summary: review block and "SUBMIT ORDER"
@@ -125,7 +131,7 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
       `useTransition`, sends only the selections and the three details, handles every result and
       stays disabled after success.
     - `summary.config.ts`: `customerDetails` = "CUSTOMER DETAILS" and `submitOrder` = "SUBMIT
-      ORDER" (approved), plus the error message wording once approved (Q14).
+      ORDER" (approved), plus the submission failure message wording once approved (Q14).
     - The "CUSTOMER DETAILS" block is the last review block, and "SUBMIT ORDER" sits below it at the
       bottom of the summary, in the button row beside BACK.
     - The existing price pill, tiles and blocks don't change.

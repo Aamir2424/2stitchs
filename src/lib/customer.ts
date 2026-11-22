@@ -16,6 +16,9 @@ const NAME_MAX = 100;
 const EMAIL_MAX = 254;
 /** Longest phone text, counting spaces, hyphens, parentheses and the "+". */
 const PHONE_MAX = 30;
+/** The longest text each field accepts, so a form's maxLength never disagrees with the rules below. */
+export const customerLimits = { name: NAME_MAX, email: EMAIL_MAX, phone: PHONE_MAX } as const satisfies Record<CustomerField, number>;
+
 /** International maximum (E.164) and a practical minimum; no country restriction. */
 const PHONE_DIGITS = { min: 7, max: 15 } as const;
 

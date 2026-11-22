@@ -43,7 +43,8 @@ and the production destination of orders are still open: see Q1 and Q3.
   additions are the customer-details step, a customer-details block on the summary and the submit
   control (Requirement 12). They are built from existing controls and tokens, with no new design
   tokens and no new design direction (steering file). Their copy is approved (Requirement 12.3,
-  12.8, 12.9); only the error message wording is still open (Q14).
+  12.5, 12.8, 12.9), including the three field validation messages; only the wording of the
+  submission failure messages is still open (Q14).
 - No payment processing, payment fields or payment copy anywhere (Requirement 12.1).
 - No invented confirmation page design or copy (Q1).
 - Prices live only in config and are summed only by `calculatePrice()`.
@@ -386,7 +387,7 @@ send it, so that 2Stitchs knows who I am and how to reach me about my suit.
 2. After the last measurement screen, the wizard SHALL show a `customerDetails` step, before the
    summary (Requirement 1.9).
 3. The step SHALL show this approved copy, and no other text (no field hints and no placeholder
-   text):
+   text), apart from the validation messages in 12.5:
    - title: "YOUR DETAILS", in the design's capitals and the existing step title style;
    - subtitle, directly under the title, **in sentence case, exactly as written, not capitalised**:
      "Enter your contact information so we can follow up on your suit order.";
@@ -401,6 +402,16 @@ send it, so that 2Stitchs knows who I am and how to reach me about my suit.
      optional leading "+"; and 7–15 digits. It is stored trimmed, as typed, with no reformatting and
      no country restriction (assumption A8, Q13).
 5. NEXT on the `customerDetails` step SHALL be enabled only when all three fields are valid.
+   WHEN the customer leaves a field with an invalid value (an empty field is invalid), the step
+   SHALL show that field's approved message under it, in the design's capitals, and SHALL clear it
+   when the field becomes valid. No message is shown before the customer has left the field. The
+   messages are owner-approved, exactly as written:
+
+   | Field | Approved validation message |
+   |---|---|
+   | Full name | "ENTER YOUR FULL NAME." |
+   | Email address | "ENTER A VALID EMAIL ADDRESS." |
+   | Phone number | "ENTER A PHONE NUMBER WITH 7 TO 15 DIGITS." |
 6. The server SHALL validate the details again at submission, with the same shared rules, and SHALL
    NOT trust the browser (Requirement 9.3). Invalid details store nothing.
 7. The details SHALL be held in the wizard state next to the selections, not inside
@@ -425,8 +436,10 @@ send it, so that 2Stitchs knows who I am and how to reach me about my suit.
     - `invalidOrder` or `unavailable`: the selections and details SHALL be kept and the customer can
       try again.
 
-    The wording of the error and failure messages isn't supplied yet (Q14). It SHALL NOT mention
-    payment, and it is proposed in the task report and approved before it is committed.
+    The field validation messages are approved (12.5). The wording of the **submission failure
+    messages** (the message on the summary for `invalidCustomer`, and for `invalidOrder`,
+    `unavailable` or a network error) isn't supplied yet (Q14). It SHALL NOT mention payment, and
+    it is proposed in the Task 7.3 report and approved before it is committed.
 12. WHEN the order is stored, the submit control SHALL stay disabled, so the same order can't be
     submitted twice. Showing the confirmation and clearing the wizard belong to Requirement 9.9 and
     are blocked (Q1). Until they exist, no new customer-visible text is added after submission, so
@@ -476,4 +489,4 @@ None of these may be guessed. Tasks that depend on them are marked blocked in `t
 | Q11 | A pants fabric from a pricier family adds no base price (for example, Polyester Blend jacket with Linen pants totals from 699). The spec states this rule; please confirm it is intended. | Confirmation only |
 | Q12 | Spam and abuse protection (rate limiting, CAPTCHA) for public submission. | Launch |
 | Q13 | **Resolved.** The phone rule (A8) is approved: 7–15 digits, spaces, hyphens and parentheses allowed, an optional leading "+", no country restriction, stored as typed. | — |
-| Q14 | **Narrowed.** The title, subtitle, labels, summary caption, button label and button position are approved (Requirements 12.3, 12.8, 12.9). Still open: the wording of the validation and submission error messages, which the owner hasn't supplied. | Tasks 7.2 and 7.3: proposed in the task report, approved before commit |
+| Q14 | **Narrowed.** Approved: the title, subtitle, labels, summary caption, button label and button position (Requirements 12.3, 12.8, 12.9) and the three field validation messages (12.5). Still open: the wording of the submission failure messages on the summary, which the owner hasn't supplied. | Task 7.3: proposed in its report, approved before commit |
