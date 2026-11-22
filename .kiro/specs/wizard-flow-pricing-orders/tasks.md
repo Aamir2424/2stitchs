@@ -3,6 +3,11 @@
 Run one task at a time (Prompt 16), and review and commit after each. Every task must pass
 `npx tsc --noEmit -p .`, `npm run lint` and `npm run build`, and must not change any visual design.
 Tasks marked **BLOCKED** wait for the open question named; don't start them until it is answered.
+Task 7 was unblocked by the owner's confirmed order flow (Requirement 12). Tasks 8 and 10 stay
+blocked (Q1 for the confirmation page, Q3 for production delivery).
+
+Customer order flow: wizard, then customer details (full name, email, phone: all required), then
+review on the summary, then "SUBMIT ORDER". An order request, not a payment checkout.
 
 The step order (requirement 1), the waistcoat condition (requirement 2), the client side of the
 pants branch (requirement 3) and the measurement screens (requirement 4) are already implemented
@@ -14,7 +19,8 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
   - Add `isCompleteSelections()` and `parseCompleteSelections()` (design §1), including dropping
     `monogramStyle` when `monogramText` is empty.
   - Verify: the wizard behaves as before. Walk 3-Piece and non-3-Piece, and pants YES and NO, and
-    check the step counts are 27–29 (requirement 1.3). Incomplete selections fail
+    check the step counts are 27–29 (requirement 1.3; 28–30 after Task 7.2 adds the customer
+    details step). Incomplete selections fail
     `parseCompleteSelections`.
   - _Requirements: 1.4–1.6, 2.2–2.4, 3.4–3.7, 4.6, 5.3_
 
@@ -63,21 +69,89 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
       unset `ORDERS_DIR` each store nothing and return the right error.
   - _Requirements: 6.3, 6.4, 9.1–9.7, 9.13, 10.1–10.3_
 
-- [ ] 7. **BLOCKED (Q1, Q2):** submit control and customer details on the summary
-  - Needs an approved design: screen 26 has no submit control or details form.
-  - When unblocked: call `submitOrder` inside `useTransition`, disable the control while it is
-    pending, show errors inline and keep the selections on failure.
-  - _Requirements: 9.1, 9.3, 9.6–9.8, 9.11_
+- [ ] 7. **UNBLOCKED (owner's flow, Requirement 12):** customer details, review and submit control
 
-- [ ] 8. **BLOCKED (Q1):** confirmation page
-  - Needs approved copy and design.
-  - When unblocked: build `app/order/[id]/confirmation/page.tsx` (design §6). It checks the id with
-    `isOrderId`, shows only "order received" and the id, and doesn't read the store. The summary
-    calls `clearAll()` after a successful submission.
-  - _Requirements: 9.9, 9.10_
+  The flow: details, then review on the summary, then "SUBMIT ORDER". An **order request, not a
+  payment checkout**: no payment code, fields or copy. Three sub-tasks, one commit each, in this
+  order. Existing pricing (`pricing.ts`), the wizard and the summary stay as they are, and the
+  existing server handling is extended, not rewritten. The new screens use existing controls and
+  tokens only, with no new design direction. **Approved copy:** title "YOUR DETAILS"; subtitle (in
+  sentence case, as written) "Enter your contact information so we can follow up on your suit
+  order."; labels "FULL NAME", "EMAIL ADDRESS", "PHONE NUMBER"; summary caption "CUSTOMER DETAILS";
+  button "SUBMIT ORDER", at the bottom of the final summary after everything the customer reviews.
+  Still open (Q14): the wording of the error messages, proposed in the task report and approved
+  before commit. Don't invent confirmation page design or copy.
 
-- [x] 9. End-to-end check (done through the temporary route; repeat the submit and confirmation
-  part once tasks 7–8 are unblocked)
+  - [x] 7.1 Server: the phone number and shared customer validation
+    - Create `src/lib/customer.ts` (design §1a): move `parseCustomerName` and `parseCustomerEmail`
+      there unchanged, add `parseCustomerPhone` (assumption A8) and `parseCustomerDetails`. Update
+      the imports in `src/server/orders.ts` and `app/design/actions.ts`.
+    - `orders.ts`: add `customerPhone` to `OrderRecord`, require it in `parseOrder`, and keep it
+      out of `ProductionOrder`.
+    - `actions.ts`: accept `customer.phone`, validate with `parseCustomerDetails`, return
+      `invalidCustomer` with `fields`, and store `customerPhone`. No other change to the action.
+    - No UI and no visual change.
+    - Verify (Node harness on the real modules, design "Testing strategy"): valid and invalid names,
+      emails and phones; every missing or invalid field returns the right `fields` and stores
+      nothing; a valid order stores `customerPhone`; the pricing and selection checks from Task 6
+      still pass; on a production build with fixtures that include `customerPhone`, `/admin`
+      renders and its HTML and RSC payload contain no email or phone; records without
+      `customerPhone` show ORDER NOT FOUND.
+    - _Requirements: 9.3, 9.14, 10.1, 10.7, 11.3, 12.4, 12.6, 12.14_
+
+  - [ ] 7.2 Wizard: the `customerDetails` step
+    - `steps.config.ts`: add `customerDetails` before `summary` in `wizardSteps`, the step id type
+      and `customerDetailsStep` config with the approved title, subtitle and field labels
+      (design §6.2).
+    - `selections.ts`: `isStepComplete` gets the optional customer argument, and
+      `isCompleteSelections` skips the step (design §1).
+    - `WizardContext.tsx`: the customer draft, `setCustomerField`, `markSubmitted`,
+      `submittedOrderId`, and `clearAll` resetting them (design §6.1).
+    - New `CustomerDetailsStep.tsx`, rendered by `Wizard.tsx` (design §6.3). The subtitle is
+      sentence case in the existing `text-body` style, not uppercased; no other text is added.
+    - No change to existing steps. The summary is untouched in this sub-task.
+    - Verify in a browser: the shown-step counts are 28, 29 and 30 (requirement 1.3); the step comes
+      after the last measurement screen and before the summary; NEXT is disabled until all three
+      fields are valid and enabled after; the details survive BACK and NEXT; nothing is in storage,
+      cookies or the URL; every other step still behaves as before (the Task 1 checks pass again).
+      Open the step next to screen 29 and check the inputs match its style, and that the title is
+      "YOUR DETAILS", the subtitle shows in sentence case exactly as approved, and the labels read
+      "FULL NAME", "EMAIL ADDRESS" and "PHONE NUMBER".
+    - _Requirements: 1.1, 1.3, 1.4, 1.8, 1.9, 12.2–12.5, 12.7, 12.13_
+
+  - [ ] 7.3 Summary: review block and "SUBMIT ORDER"
+    - `SummaryStep.tsx`: a read-only customer-details block (design §6.4); `StepNav` gets an
+      optional `nextLabel` (default "NEXT", so other steps don't change); the control submits with
+      `useTransition`, sends only the selections and the three details, handles every result and
+      stays disabled after success.
+    - `summary.config.ts`: `customerDetails` = "CUSTOMER DETAILS" and `submitOrder` = "SUBMIT
+      ORDER" (approved), plus the error message wording once approved (Q14).
+    - The "CUSTOMER DETAILS" block is the last review block, and "SUBMIT ORDER" sits below it at the
+      bottom of the summary, in the button row beside BACK.
+    - The existing price pill, tiles and blocks don't change.
+    - Verify in a browser (against a production build with a temporary `ORDERS_DIR`): "SUBMIT
+      ORDER" is enabled only with complete selections and valid details; an order stored through the
+      real control matches the screen 26 total and the stored record has the details and
+      `customerPhone`; a tampered client total is ignored; a double click creates one order; a
+      server error (an unwritable `ORDERS_DIR`) keeps everything and allows a retry; the control
+      stays disabled after success; the control is at the bottom of the summary after the
+      "CUSTOMER DETAILS" block; the summary otherwise matches `reference/screen_26.png` as before.
+    - _Requirements: 8.1–8.3, 9.1, 9.6–9.8, 9.11, 12.8–12.13_
+
+  - After 7.3, the customer can submit an order, but sees nothing after success until Task 8.
+    **Don't deploy between 7 and 8.**
+
+- [ ] 8. **BLOCKED (Q1, confirmation page only):** confirmation page
+  - Needs approved design and copy for the confirmation page. Nothing about it is decided and none
+    is to be invented.
+  - When unblocked: build `app/order/[id]/confirmation/page.tsx` (design §6.5). It checks the id with
+    `isOrderId`, shows only the approved message and the id, and doesn't read the store. The summary
+    calls `clearAll()` and navigates to it after a successful submission. Depends on Task 7.3.
+  - _Requirements: 9.9, 9.10, 12.12_
+
+- [x] 9. End-to-end check (done through the temporary route; repeat the submit part through the
+  real control after Task 7.3, and the confirmation part after Task 8; the fixtures then need a
+  phone number)
   - Walk the wizard four times: 2-Piece with pants NO, 3-Piece with pants YES, the screen 26 order
     and E6. Check each summary total against design.md.
   - Submit each order through the task 6 route (or the real control once task 7 exists), then open
@@ -95,5 +169,7 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
 ## Not in this spec
 
 - Tests for `calculatePrice()`. These are Prompt 17; their expected totals are E1–E10 in design.md.
-- Rate limiting and CAPTCHA (Q12), accounts and saved profiles (spec §3, Phase 2), payment, and
-  persisting wizard state across reloads.
+- Rate limiting and CAPTCHA (Q12), accounts and saved profiles (spec §3, Phase 2), **any payment
+  processing** (this is an order request), and persisting wizard state across reloads.
+- Where orders go in production, and how the business sees the contact details (Task 10, Q3, Q5).
+- A confirmation page design or copy (Task 8, Q1).

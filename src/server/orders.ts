@@ -3,6 +3,7 @@ import "server-only";
 import { access, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { WizardSelections } from "@/src/components/wizard/WizardContext";
+import { parseCustomerEmail, parseCustomerName, parseCustomerPhone } from "@/src/lib/customer";
 import { parseCompleteSelections } from "@/src/lib/selections";
 import { requireAdminSession } from "./admin-auth";
 
@@ -27,13 +28,15 @@ export type OrderRecord = {
   submittedAt: string;
   customerName: string;
   customerEmail: string;
+  /** Required. Trimmed and otherwise as typed (parseCustomerPhone). */
+  customerPhone: string;
   selections: WizardSelections;
   pricing: { total: number; currency: "AED"; vatIncluded: false };
 };
 
 /**
- * What the production ticket receives. It deliberately has no pricing and no contact details,
- * so neither can reach the ticket page.
+ * What the production ticket receives. It deliberately has no pricing, email or phone number,
+ * so none of them can reach the ticket page.
  */
 export type ProductionOrder = {
   id: string;
@@ -41,22 +44,6 @@ export type ProductionOrder = {
   submittedAt: string;
   selections: WizardSelections;
 };
-
-/** Customer name: trimmed, 1-100 characters. */
-export function parseCustomerName(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const name = value.trim();
-  return name.length >= 1 && name.length <= 100 ? name : null;
-}
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Customer email: trimmed and lower-cased, at most 254 characters, of the form a@b.c. */
-export function parseCustomerEmail(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const email = value.trim().toLowerCase();
-  return email.length <= 254 && EMAIL.test(email) ? email : null;
-}
 
 export type OrderSummary = Pick<ProductionOrder, "id" | "customerName" | "submittedAt">;
 
@@ -76,8 +63,8 @@ function ordersDir(): string | null {
 
 /**
  * Validates one stored order record (schemaVersion 1). Anything malformed or incomplete is
- * rejected as a whole. Pricing and the email are checked but not returned: the ticket never
- * receives them.
+ * rejected as a whole (a record without a valid phone number is invalid). Pricing, the email and
+ * the phone number are checked but not returned: the ticket never receives them.
  */
 function parseOrder(id: string, raw: unknown): ProductionOrder | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
@@ -85,7 +72,7 @@ function parseOrder(id: string, raw: unknown): ProductionOrder | null {
   if (r.schemaVersion !== 1 || r.id !== id || r.status !== "submitted") return null;
   if (typeof r.submittedAt !== "string" || Number.isNaN(Date.parse(r.submittedAt))) return null;
   const customerName = parseCustomerName(r.customerName);
-  if (!customerName || !parseCustomerEmail(r.customerEmail)) return null;
+  if (!customerName || !parseCustomerEmail(r.customerEmail) || !parseCustomerPhone(r.customerPhone)) return null;
   if (!isStoredPricing(r.pricing)) return null;
   const selections = parseCompleteSelections(r.selections);
   if (!selections) return null;

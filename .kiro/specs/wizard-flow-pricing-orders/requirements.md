@@ -8,12 +8,23 @@ This spec wires the existing 2Stitchs screens (Prompts 6–14) into one orderabl
 - the waistcoat condition and the pants-fabric branch,
 - the 15 measurement fields,
 - one shared `calculatePrice()` used on client and server,
-- submitting an order and the data it must contain,
+- collecting the customer's details and submitting the order, and the data it must contain,
 - the data the admin production ticket needs.
 
-It is the plan for Prompt 16. It does not change any visual design. UI that the reference screens
-don't show (a submit control on the summary, customer-details capture, a confirmation page) is
-listed as blocked until the owner approves a design for it.
+It is the plan for Prompt 16. It does not change any visual design of the existing screens.
+
+**Confirmed customer order flow (owner decision, Task 7).** This is an **order-request workflow, not
+an online payment checkout**:
+
+1. The customer completes the suit customization wizard.
+2. The customer enters full name, email address and phone number (all required).
+3. The customer reviews the completed suit configuration, measurements, price and order details.
+4. The customer clicks "Submit Order" (shown as "SUBMIT ORDER", at the bottom of the final summary).
+5. The server validates and saves the order: customer details, suit selections, measurements and the
+   price it calculated itself.
+
+No payment is processed. Requirement 12 specifies this flow. The confirmation page (design and copy)
+and the production destination of orders are still open: see Q1 and Q3.
 
 ### Sources and precedence
 
@@ -27,8 +38,14 @@ listed as blocked until the owner approves a design for it.
 
 ### Constraints
 
-- No visual changes. Every screen keeps its current layout. The summary's price pill changes only
-  its text, from the placeholder "AED —" to the calculated total.
+- No visual changes to existing screens. Every screen keeps its current layout. The summary's price
+  pill changes only its text, from the placeholder "AED —" to the calculated total (done). The only
+  additions are the customer-details step, a customer-details block on the summary and the submit
+  control (Requirement 12). They are built from existing controls and tokens, with no new design
+  tokens and no new design direction (steering file). Their copy is approved (Requirement 12.3,
+  12.8, 12.9); only the error message wording is still open (Q14).
+- No payment processing, payment fields or payment copy anywhere (Requirement 12.1).
+- No invented confirmation page design or copy (Q1).
 - Prices live only in config and are summed only by `calculatePrice()`.
 - No invented prices, fabric codes, customer data or business rules. Anything the sources don't
   settle is listed under [Open questions](#open-questions).
@@ -42,7 +59,9 @@ listed as blocked until the owner approves a design for it.
 | Selections | The `WizardSelections` object in `WizardContext.tsx`: one field per answered step, plus `monogramText`, `monogramStyle`, `tailorNote` and `measurements`. |
 | Step id | An entry of `wizardSteps` in `src/config/steps.config.ts`. |
 | Shown step | A step that is active for the current selections (see `conditionalSteps`). |
-| Complete selections | Selections in which every shown step is complete (Requirement 4.6). |
+| Complete selections | Selections in which every shown design and measurement step is complete (Requirement 4.6). It doesn't include the customer details or the summary. |
+| Customer details | Full name, email address and phone number (Requirement 12). Held in wizard state next to the selections, not inside them. |
+| Order request | The submitted order: a request to 2Stitchs to make the suit. No payment is taken (Requirement 12.1). |
 | Order record | What is stored when an order is submitted (Requirement 10). |
 | Production ticket | The admin view of an order record at `/admin?order=<id>` (screen 27). |
 
@@ -76,22 +95,27 @@ design the suit before I enter my measurements.
    | 15 | `tailorNote` | 15 | 25 |
    | 16 | `measurementProfile` (height, weight, age) | 16 | 29 |
    | 17–28 | `measureShoulderWidth`, `measureSleeveLength`, `measureStomach`, `measureLegLength`, `measurePantsWaist`, `measureHips`, `measureThigh`, `measureNeck`, `measureBodyLength`, `measureBicep`, `measureRise`, `measureWrist` | 16 | 30–41 |
-   | 29 | `summary` | 17 | 26 |
+   | 29 | `customerDetails` (full name, email, phone; Requirement 12) | none (owner decision) | not in the deck |
+   | 30 | `summary` | 17 | 26 |
 
 2. The measurement screens SHALL come before the summary, even though the deck numbers the summary
    (26) before them (29–41). The "Spec conflicts" table has no row on step order. Its introduction
    says the spec "stays the source of truth for flow", and spec §4.1 (step 16 before 17) and §4.2
    put the measurements first. Rows #1, #2 and #4 settle the measurement screens, the 15 fields
    and the waistcoat step.
-3. The wizard SHALL show 27 steps when neither conditional step applies, and up to 29 when both apply.
+3. The wizard SHALL show 28 steps when neither conditional step applies, and up to 30 when both
+   apply (27 and 29 before the customer-details step was added).
 4. WHEN the customer presses NEXT, the wizard SHALL move to the next shown step only if the current
-   step is complete (Requirement 4.6).
+   step is complete (Requirement 4.6; for `customerDetails`, Requirement 12.5).
 5. WHEN the customer presses BACK, the wizard SHALL move to the previous shown step.
 6. The wizard SHALL NOT let the customer reach a step that isn't shown for the current selections.
 7. The SUBMIT button on screen 25 (`tailorNote`) SHALL continue to the measurements. It SHALL NOT
    submit the order (spec §4.2: Tailor Note → Measurements → Summary → Submit Order).
-8. The step order SHALL be defined only in `src/config/steps.config.ts` (design steps) and
-   `src/config/measurements.config.ts` (measurement screens).
+8. The step order SHALL be defined only in `src/config/steps.config.ts` (design steps, the
+   customer-details step and the summary) and `src/config/measurements.config.ts` (measurement
+   screens).
+9. The `customerDetails` step SHALL come after the last measurement screen and before the summary,
+   so the summary can show everything the customer is about to submit.
 
 ## Requirement 2: Conditional waistcoat step
 
@@ -259,8 +283,8 @@ ordering before I submit.
 
 ## Requirement 9: Order submission
 
-**User story:** As a customer, I want to submit my finished design, so that 2Stitchs can contact me,
-take payment and make the suit.
+**User story:** As a customer, I want to submit my finished design as an order request, so that
+2Stitchs receives it with my contact details and can make the suit.
 
 ### Acceptance criteria
 
@@ -270,9 +294,10 @@ take payment and make the suit.
    (Requirement 4.6), including the conditional rules (Requirements 2.4 and 3.7). It uses
    `parseCompleteSelections()`, which is `parseSelections()` plus the completeness check
    (design §1).
-3. The server SHALL validate the customer details: name required (1–100 characters, the limit
-   `orders.ts` already enforces) and email required and well-formed (spec §6, User: name, email).
-   Other contact fields are Open question Q2.
+3. The server SHALL validate all three customer details itself, whatever the browser did
+   (Requirement 12.6): name required (1–100 characters, the limit `customer.ts` already enforces),
+   email required and well-formed, and phone number required and well-formed (rules in Requirement
+   12.4). No other contact field exists (Q2 is resolved).
 4. The server SHALL compute the total with `calculatePrice()` (Requirement 6.3).
 5. The server SHALL create a new order id that can't be guessed (random UUID), set status
    `submitted` and store the order record (Requirement 10).
@@ -284,11 +309,16 @@ take payment and make the suit.
    `/order/:id/confirmation`), and the wizard state SHALL be cleared.
 10. The confirmation SHALL NOT show order details, measurements or the customer's contact details,
     so anyone holding the URL learns nothing beyond the order id.
-11. The submit control, customer-details capture and confirmation page are blocked until a design is
-    approved (Open question Q1). No customer-facing UI for them SHALL be built before that.
+11. The submit control and the customer-details capture follow the confirmed flow in Requirement 12
+    and are no longer blocked. The **confirmation page remains blocked** until its design and copy
+    are approved (Open question Q1). No confirmation page design or copy SHALL be invented.
 12. How a stored order reaches the business (email, WhatsApp, database) is Open question Q3. Until it
     is decided, orders SHALL be stored only through the order-store interface (Requirement 10.5).
-13. There is no payment step (spec §1: manual checkout).
+13. There is no payment step. This is an order request, not a checkout (spec §1: manual checkout;
+    Requirement 12.1).
+14. The existing submission handling SHALL be extended, not rewritten: `submitOrder`, `createOrder`
+    and `parseOrder` keep their structure and gain the phone number and field-level customer errors
+    (design §5).
 
 ## Requirement 10: Submitted order data
 
@@ -302,7 +332,7 @@ the customer, price the order and make the suit.
    - `id`
    - `status` (`submitted`; the later values `in_production` and `shipped` from spec §6 are not set in v1)
    - `submittedAt` (ISO 8601, set by the server)
-   - `customerName` and `customerEmail`
+   - `customerName`, `customerEmail` and `customerPhone` (all required, validated on the server)
    - `selections`: complete and validated, with the 15 measurement values, the monogram text and
      style, and the tailor note
    - `pricing`: `total` (from `calculatePrice()`), `currency` (`"AED"`) and `vatIncluded` (`false`)
@@ -314,6 +344,9 @@ the customer, price the order and make the suit.
 5. Orders SHALL be stored and read only through `src/server/orders.ts`. Reading SHALL keep requiring
    an admin session. Writing SHALL be used only by the submission action.
 6. The record format SHALL map onto spec §6 `Order` as described in `design.md` ("Data mapping").
+7. `customerPhone` is a required field of record version 1. Records written before it existed were
+   only test fixtures (no order has ever been submitted through the site), so they are rejected as
+   invalid and no migration is needed (assumption A9).
 
 ## Requirement 11: Admin production-ticket data
 
@@ -333,11 +366,78 @@ it, and no price.
    - a "NOTES:" line with the tailor note, or "—" when there is none.
 2. The ticket SHALL NOT show the total, any price, VAT, the monogram block or the measurements block
    (screen 27; the Prompt 14 follow-up).
-3. The ticket SHALL NOT receive the order's pricing. The data passed to the ticket SHALL exclude it.
+3. The ticket SHALL NOT receive the order's pricing or the customer's email or phone number. The
+   data passed to the ticket SHALL exclude them. How the business sees the contact details is part
+   of Q3 and Q5, not of the ticket.
 4. Order records that fail validation SHALL show "ORDER NOT FOUND", as they do now.
 5. The existing server-side authentication and data-access checks SHALL stay unchanged.
 6. The monogram and the measurements are stored on the order (Requirement 10) but are not on the
    ticket. How the tailor receives them is Open question Q5.
+
+## Requirement 12: Customer details and order review (owner-confirmed flow)
+
+**User story:** As a customer, I want to give my contact details, review my whole order, and then
+send it, so that 2Stitchs knows who I am and how to reach me about my suit.
+
+### Acceptance criteria
+
+1. This is an **order-request workflow, not an online payment checkout**. The system SHALL NOT
+   process payment, collect payment details, integrate a payment gateway or show payment copy.
+2. After the last measurement screen, the wizard SHALL show a `customerDetails` step, before the
+   summary (Requirement 1.9).
+3. The step SHALL show this approved copy, and no other text (no field hints and no placeholder
+   text):
+   - title: "YOUR DETAILS", in the design's capitals and the existing step title style;
+   - subtitle, directly under the title, **in sentence case, exactly as written, not capitalised**:
+     "Enter your contact information so we can follow up on your suit order.";
+   - three fields, all required, with the labels "FULL NAME", "EMAIL ADDRESS" and "PHONE NUMBER".
+
+   No other field (address, WhatsApp number or similar) SHALL be collected.
+4. The validation rules SHALL live in one shared module, `src/lib/customer.ts`, used by both the
+   browser and the server:
+   - name: trimmed, 1–100 characters;
+   - email: trimmed and lower-cased, at most 254 characters, in the form `a@b.c`;
+   - phone: trimmed, at most 30 characters; only digits, spaces, hyphens, parentheses and one
+     optional leading "+"; and 7–15 digits. It is stored trimmed, as typed, with no reformatting and
+     no country restriction (assumption A8, Q13).
+5. NEXT on the `customerDetails` step SHALL be enabled only when all three fields are valid.
+6. The server SHALL validate the details again at submission, with the same shared rules, and SHALL
+   NOT trust the browser (Requirement 9.3). Invalid details store nothing.
+7. The details SHALL be held in the wizard state next to the selections, not inside
+   `WizardSelections`, so they never reach `parseSelections()`, pricing or the production ticket.
+   They SHALL be kept when the customer moves back and forth, and cleared by `clearAll()`. They SHALL
+   NOT be stored in the browser (no storage, cookie or URL).
+8. The summary SHALL show the three details in a read-only block, together with the suit
+   configuration, the measurements, the tailor note and the total, so the customer reviews
+   everything before submitting. The block's caption SHALL be "CUSTOMER DETAILS" (approved). It is
+   the last of the review blocks. The customer changes the details with BACK.
+9. The summary SHALL have one submit control, labelled "SUBMIT ORDER" (approved). It SHALL be at
+   the bottom of the final summary, after everything the customer reviews (the suit tiles, the
+   price, the monogram, tailor note, measurements and the "CUSTOMER DETAILS" block), in the existing
+   BACK / NEXT button row, as the standard pill that NEXT uses elsewhere. It is the only control
+   that submits an order (screen 25's SUBMIT doesn't: Requirement 1.7). It SHALL be enabled only
+   when the selections are complete and the details are valid.
+10. WHEN the customer clicks it, the client SHALL call the submission action (Requirement 9) with
+    only the selections and the three details. It SHALL NOT send any price.
+11. WHEN the server returns:
+    - `invalidCustomer`: the result SHALL say which of the three fields failed, and the step or the
+      summary SHALL show it so the customer can correct it;
+    - `invalidOrder` or `unavailable`: the selections and details SHALL be kept and the customer can
+      try again.
+
+    The wording of the error and failure messages isn't supplied yet (Q14). It SHALL NOT mention
+    payment, and it is proposed in the task report and approved before it is committed.
+12. WHEN the order is stored, the submit control SHALL stay disabled, so the same order can't be
+    submitted twice. Showing the confirmation and clearing the wizard belong to Requirement 9.9 and
+    are blocked (Q1). Until they exist, no new customer-visible text is added after submission, so
+    tasks 7 and 8 SHALL be released together.
+13. The new step, the summary's details block and the submit control SHALL be built from existing
+    controls and tokens (`DESIGN.md`: the screen 29 pill input, the standard pill, `StepNav`,
+    `TextBlock`, the step title and the sentence-case `text-body` style the measurement screens
+    use for the subtitle) with no new design tokens and no new design direction. No existing screen
+    changes.
+14. The email and phone number SHALL NOT appear in URLs, logs, the confirmation or the production
+    ticket (Requirements 9.10 and 11.3).
 
 ---
 
@@ -349,9 +449,13 @@ it, and no price.
 | A2 | "If different fabric chosen" (spec §7) means the pants answer is YES, even if the customer then picks the jacket's own swatch. | Spec §6 `pants_fabric_swatch_id` is "nullable = same as jacket"; the formula keys on that field being set. See Q4. |
 | A3 | All config amounts are whole dirhams, so summing JavaScript numbers is exact. | Every amount in the sources is an integer. |
 | A4 | An empty monogram text means there is no monogram, so its style is dropped from the order. | Spec §7 charges only for non-empty text; spec §6 pairs style with text. |
-| A5 | v1 has no user accounts (`/account` is Phase 2), so the order carries the customer's name, email and measurement copy directly instead of `user_id` and `measurement_profile_id`. | Spec §3 and §6. |
+| A5 | v1 has no user accounts (`/account` is Phase 2), so the order carries the customer's name, email, phone number and measurement copy directly instead of `user_id` and `measurement_profile_id`. | Spec §3 and §6. |
 | A6 | Fabric codes are read from config when the ticket is displayed. | Codes are all `null` now; this lets a later code list apply to existing orders. |
 | A7 | The summary stays a wizard step inside `/design` rather than the separate `/design/summary` route in spec §3. | The wizard state is in memory only and the current summary is built as a step. See Q6. |
+| A8 | Phone rules: required, trimmed, at most 30 characters, digits, spaces, hyphens, parentheses and one optional leading "+", with 7–15 digits (15 is the international maximum), stored as typed, no country restriction. | **Approved by the owner** (Q13 resolved). |
+| A9 | `customerPhone` becomes a required field of record version 1 with no version bump and no migration. | No order has been submitted through the site: only test fixtures exist, and the submit control doesn't exist yet. Old fixtures are rejected, as already happens for records without a version. |
+| A10 | The customer-details step sits between the last measurement screen and the summary. | The owner's flow puts entering the details before the review, and the summary is the review. |
+| A11 | The "SUBMIT ORDER" control sits at the bottom of the final summary, after the review blocks, in the existing BACK / NEXT button row as the standard 287×42 pill (`StepNav`), which the summary doesn't use for NEXT today. | **Approved by the owner**: the button belongs at the bottom of the final summary, after the customer has reviewed everything. It reuses an existing control and adds no new design. |
 
 ## Open questions
 
@@ -359,8 +463,8 @@ None of these may be guessed. Tasks that depend on them are marked blocked in `t
 
 | # | Question | Blocks |
 |---|---|---|
-| Q1 | Design for the submit control on the summary (screen 26 has none), the customer-details capture and the confirmation page. | Tasks 7–8 |
-| Q2 | Which customer details are required beyond name and email (phone, WhatsApp, address)? | Task 7 |
+| Q1 | **Narrowed.** The submit control and the customer-details capture are now settled by the owner's flow (Requirement 12). Still open: the **design and copy of the confirmation page**. | Task 8 |
+| Q2 | **Resolved.** Full name, email address and phone number are required; nothing else is collected. | — |
 | Q3 | How orders reach the business (email, WhatsApp, database) and where they are stored in production. A file store doesn't work on Vercel's read-only file system. | Task 10 (production submission) |
 | Q4 | Pants YES with the same swatch as the jacket: charge the pants swatch delta again (current reading, A2) or not? | Confirmation only; the formula is implemented as A2 |
 | Q5 | Production ticket: how does the tailor get the measurements and the monogram, which screen 27 doesn't show? | Production use |
@@ -371,3 +475,5 @@ None of these may be guessed. Tasks that depend on them are marked blocked in `t
 | Q10 | Is the VAT note's wording and treatment correct, and is shipping ever charged below the unconfirmed free-shipping threshold? | Launch |
 | Q11 | A pants fabric from a pricier family adds no base price (for example, Polyester Blend jacket with Linen pants totals from 699). The spec states this rule; please confirm it is intended. | Confirmation only |
 | Q12 | Spam and abuse protection (rate limiting, CAPTCHA) for public submission. | Launch |
+| Q13 | **Resolved.** The phone rule (A8) is approved: 7–15 digits, spaces, hyphens and parentheses allowed, an optional leading "+", no country restriction, stored as typed. | — |
+| Q14 | **Narrowed.** The title, subtitle, labels, summary caption, button label and button position are approved (Requirements 12.3, 12.8, 12.9). Still open: the wording of the validation and submission error messages, which the owner hasn't supplied. | Tasks 7.2 and 7.3: proposed in the task report, approved before commit |

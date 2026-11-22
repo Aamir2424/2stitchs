@@ -1,45 +1,55 @@
 # Design: wizard flow, pricing and order submission
 
-This design implements `requirements.md`. It builds on code that already exists. Most of the flow
-is already in place; the new parts are pricing, completeness checks on the server, the order
-record and order submission.
+This design implements `requirements.md`. It builds on code that already exists. Tasks 1–6 and 9
+are built (pricing, shared step rules, the order record, the interim store and the `submitOrder`
+server action). **Task 7 adds the customer-facing half of the owner-confirmed order-request flow**
+(Requirement 12): a customer-details step, a details block and a "SUBMIT ORDER" control on the
+summary, and the phone number in the order record. It extends the existing server handling and
+doesn't rewrite it. No payment is involved.
 
 ## Overview
 
 ```mermaid
 flowchart LR
   subgraph Client["/design (client)"]
-    W[WizardContext<br/>selections in memory] --> S[SummaryStep]
+    W[WizardContext<br/>selections + customer details<br/>in memory] --> D[CustomerDetailsStep]
+    W --> S[SummaryStep<br/>review + SUBMIT ORDER]
+    D -->|parseCustomerDetails| C[(customer.ts)]
     S -->|calculatePrice| P1[(pricing.ts)]
     S -->|selections + customer details| A
   end
   subgraph Server
     A[submitOrder<br/>server action] --> V[parseCompleteSelections<br/>selections.ts]
+    A -->|parseCustomerDetails| C2[(customer.ts)]
     A -->|calculatePrice| P2[(pricing.ts)]
     A --> O[createOrder<br/>orders.ts]
     O --> ST[(order store<br/>ORDERS_DIR, interim)]
     T[/admin ticket/] -->|getOrder, admin session| O
   end
   P1 -. same module .- P2
+  C -. same module .- C2
 ```
 
-`pricing.ts` and `selections.ts` are plain TypeScript modules. They import only config, so the same
-code runs in the browser bundle and on the server.
+`pricing.ts`, `selections.ts` and `customer.ts` are plain TypeScript modules with no React and no
+server-only code, so the same code runs in the browser bundle and on the server. The browser uses
+`customer.ts` only to enable NEXT and mark fields; the server runs it again and is authoritative.
 
 ## What already exists (verified against the code)
 
 | Requirement | Existing implementation | Status |
 |---|---|---|
-| 1 Step order | `designSteps` and `wizardSteps` in `src/config/steps.config.ts`; `measurementSteps` in `src/config/measurements.config.ts`. The order matches requirement 1.1 exactly. | Done |
-| 1.4–1.6 Navigation | `next`, `back` and `goTo` in `WizardContext.tsx` use `activeSteps()` and `isStepComplete()`. | Done |
+| 1 Step order | `designSteps` and `wizardSteps` in `src/config/steps.config.ts`; `measurementSteps` in `src/config/measurements.config.ts`. The order matches requirement 1.1 up to the summary. | Done, except the `customerDetails` step (Task 7.2) |
+| 1.4–1.6 Navigation | `next`, `back` and `goTo` in `WizardContext.tsx` use `activeSteps()` and `isStepComplete()` (both now in `src/lib/selections.ts`). | Done |
 | 1.7 Screen 25 SUBMIT | `TailorNoteStep` calls `onNext`. | Done |
 | 2 Waistcoat | `conditionalSteps.waistcoat = { step: "jacketStyle", option: "threePiece" }`; the `select` reducer clears inactive conditional steps. | Done (client) |
 | 3 Pants branch | `conditionalSteps.pantsFabric`; `FabricPicker` with target `pantsFabric`; `effectivePantsFabric()` in `src/lib/selections.ts`. | Done (client) |
 | 4 Measurements | 15 `measurementFields`, 13 screens, `parseMeasurement()`, the `saveMeasurements` reducer (all or nothing), thigh `illustrationPending`. | Done |
-| 2.4, 3.7, 10 Server validation | `parseSelections()` checks ids, ranges and conditional rules, but accepts **incomplete** selections. | Partial |
-| 6–8 Pricing | Deltas are in config (`basePrice`, `priceDelta`, `monogramStep.priceDelta`). No sum exists; the summary shows the placeholder `summaryCopy.pricePlaceholder` ("AED —"). | Missing |
-| 9 Submission | Nothing writes orders. | Missing |
-| 11 Ticket | `/admin` with `getOrder()`, `SummaryGrid variant="ticket"`, `ticketCopy.codeNotOnFile`. `ProductionOrder` has no pricing field. | Done; must accept the new record format |
+| 2.4, 3.7, 10 Server validation | `parseSelections()` plus `isCompleteSelections()` / `parseCompleteSelections()` in `src/lib/selections.ts`. | Done (Task 1) |
+| 6–8 Pricing | `calculatePrice()` and `formatPrice()` in `src/lib/pricing.ts`; `SummaryStep` shows the total. | Done (Tasks 2–3) |
+| 9 Submission (server) | `submitOrder` in `app/design/actions.ts`, `createOrder()` and `OrderRecord` in `src/server/orders.ts`. Customer details: name, email and phone. | Done (Tasks 4–6; phone number added in Task 7.1, approved) |
+| 9, 12 Submission (customer-facing) | No customer-details step, no details block on the summary, no submit control; nothing calls `submitOrder` except test code. | **Task 7.2–7.3** |
+| 9.9 Confirmation | None. | Blocked (Q1, Task 8) |
+| 11 Ticket | `/admin` with `getOrder()`, `SummaryGrid variant="ticket"`, `ticketCopy.codeNotOnFile`. `ProductionOrder` has no pricing or email. | Done; must also exclude the phone (Task 7.1) |
 
 ## Components and interfaces
 
@@ -52,9 +62,9 @@ which is a `"use client"` module. The server needs the same completeness rule, s
 ```ts
 export function isStepActive(step: WizardStepId, selections: WizardSelections): boolean;
 export function activeSteps(selections: WizardSelections): WizardStepId[];
-export function isStepComplete(step: WizardStepId, selections: WizardSelections): boolean;
+export function isStepComplete(step: WizardStepId, selections: WizardSelections, customer?: CustomerDraft): boolean;
 
-/** True when every shown step except the summary is complete (requirement 4.6). */
+/** True when every shown step except the customer details and the summary is complete (requirement 4.6). */
 export function isCompleteSelections(selections: WizardSelections): boolean;
 
 /**
@@ -64,9 +74,40 @@ export function isCompleteSelections(selections: WizardSelections): boolean;
 export function parseCompleteSelections(raw: unknown): WizardSelections | null;
 ```
 
-`isCompleteSelections` is `activeSteps(s).filter((st) => st !== "summary").every((st) => isStepComplete(st, s))`.
+`isCompleteSelections` is `activeSteps(s).filter((st) => st !== "summary" && st !== "customerDetails").every((st) => isStepComplete(st, s))`.
 For the measurement steps that already means all 15 fields are saved. `parseSelections()` already
 enforces the conditional rules (requirements 2.4 and 3.7).
+
+**Task 7.2 change (additive).** `isStepComplete` gets an optional third argument, the customer
+draft. For the new `customerDetails` step it returns `customer !== undefined &&
+parseCustomerDetails(customer).ok`; without the argument it returns `false`. The server never calls
+it for that step, because the details aren't part of the selections and `isCompleteSelections`
+skips the step. Every other step behaves exactly as before. `WizardContext` passes its customer
+draft, so NEXT on that step follows requirement 12.5.
+
+### 1a. Customer details: `src/lib/customer.ts` (new, Task 7.1)
+
+The one place that decides what valid customer details are, shared by the browser and the server.
+`parseCustomerName` and `parseCustomerEmail` move here unchanged from `src/server/orders.ts`
+(`orders.ts` and `actions.ts` import them from here), and `parseCustomerPhone` is new.
+
+```ts
+export type CustomerField = "name" | "email" | "phone";
+export type CustomerDraft = Record<CustomerField, string>;   // what the customer typed
+export type CustomerDetails = Record<CustomerField, string>; // validated and normalised
+
+export function parseCustomerName(value: unknown): string | null;   // trimmed, 1-100 characters
+export function parseCustomerEmail(value: unknown): string | null;  // trimmed, lower-cased, <= 254, a@b.c
+export function parseCustomerPhone(value: unknown): string | null;  // see below
+
+export type CustomerParseResult = { ok: true; value: CustomerDetails } | { ok: false; fields: CustomerField[] };
+export function parseCustomerDetails(raw: unknown): CustomerParseResult; // every failing field is listed
+```
+
+Phone rule (assumption A8, approved by the owner; Q13 resolved): a string; trimmed; at most 30 characters; matching
+`^\+?[0-9 ()-]+$`; and containing 7–15 digits. It is returned trimmed and otherwise as typed. The
+limits are constants at the top of the file. `parseCustomerDetails` never throws, whatever the
+input, so it is safe for the untrusted server action input.
 
 ### 2. Pricing: `src/lib/pricing.ts` (new)
 
@@ -147,6 +188,7 @@ export type OrderRecord = {
   submittedAt: string;         // server time, ISO 8601
   customerName: string;        // trimmed, 1-100 chars
   customerEmail: string;       // trimmed, lower-cased, <= 254 chars
+  customerPhone: string;       // required (Task 7.1); trimmed, as typed; parseCustomerPhone()
   selections: WizardSelections; // parseCompleteSelections() output, incl. the 15 measurements
   pricing: { total: number; currency: "AED"; vatIncluded: false };
 };
@@ -163,49 +205,137 @@ export async function createOrder(record: OrderRecord): Promise<{ status: "notCo
   read-only. The production store or notification (database, email or WhatsApp) replaces the
   internals of `createOrder`, `listOrders` and `getOrder`, and their signatures stay the same.
 - **Reading.** `parseOrder()` accepts records with `schemaVersion: 1`. It validates `customerEmail`
-  and uses `parseCompleteSelections()`. `ProductionOrder`, the type the ticket receives, stays
-  `{ id, customerName, submittedAt, selections }`. `pricing` and `customerEmail` are dropped while
-  parsing, so they never reach the ticket (requirement 11.3).
-- **Legacy test files.** Records without `schemaVersion` were only ever used as test fixtures (no
-  real orders exist). They are rejected as invalid.
+  and, from Task 7.1, `customerPhone`, and uses `parseCompleteSelections()`. `ProductionOrder`, the
+  type the ticket receives, stays `{ id, customerName, submittedAt, selections }`. `pricing`,
+  `customerEmail` and `customerPhone` are dropped while parsing, so they never reach the ticket
+  (requirements 11.3 and 12.14).
+- **Legacy test files.** Records without `schemaVersion`, and (from Task 7.1) records without
+  `customerPhone`, were only ever test fixtures (no order has been submitted through the site; the
+  submit control doesn't exist yet). They are rejected as invalid. There is no version bump and no
+  migration (assumption A9).
 
 ### 5. Submission: `app/design/actions.ts` (new, `"use server"`)
 
 ```ts
-export type SubmitOrderInput = { selections: unknown; customer: { name: unknown; email: unknown } };
+export type SubmitOrderInput = { selections: unknown; customer: { name: unknown; email: unknown; phone: unknown } };
 export type SubmitOrderResult =
   | { ok: true; orderId: string }
-  | { ok: false; error: "invalidOrder" | "invalidCustomer" | "unavailable" };
+  | { ok: false; error: "invalidOrder" | "unavailable" }
+  | { ok: false; error: "invalidCustomer"; fields: CustomerField[] }; // Task 7.1: says which fields failed
 
 export async function submitOrder(input: SubmitOrderInput): Promise<SubmitOrderResult>;
 ```
 
+Built in Task 6 and **extended, not rewritten, in Task 7.1**: the input gains `phone`, the
+`invalidCustomer` result gains `fields`, and the validation calls `parseCustomerDetails`.
+
 1. `parseCompleteSelections(input.selections)`. If it returns null, the result is `invalidOrder`.
-2. Validate the customer details. Name: a trimmed string of 1–100 characters. Email: a trimmed
-   string of at most 254 characters matching `^[^\s@]+@[^\s@]+\.[^\s@]+$`. If either fails, the
-   result is `invalidCustomer`.
+2. `parseCustomerDetails(input.customer)` (section 1a): name 1–100 characters, a well-formed email
+   and a valid phone number, all required. If any fails, the result is `invalidCustomer` with the
+   list of failing fields, and nothing is stored. The customer's own values are never echoed back.
 3. `total = calculatePrice(selections)`. A `PricingError` gives `invalidOrder`. It can't happen after
    step 1, but it is guarded.
-4. Build the `OrderRecord` with `crypto.randomUUID()` and the server's `new Date().toISOString()`.
+4. Build the `OrderRecord` with `crypto.randomUUID()`, the server's `new Date().toISOString()` and
+   the validated customer name, email and phone.
 5. `createOrder(record)`. `notConfigured` or a write error gives `unavailable`. Nothing is partially
    written, because of the temp file and rename.
-6. Return `{ ok: true, orderId }`. The client then navigates to `/order/<id>/confirmation` and calls
-   `clearAll()`.
+6. Return `{ ok: true, orderId }`. What the client does next is section 6.4 (Task 7.3: disable the
+   control) and 6.5 (Task 8: confirmation page and `clearAll()`).
 
 Server actions are public endpoints, so every input is treated as untrusted. No price, total or
 delta is read from the input. The body is limited by Next's default server-action size limit (1 MB).
 Rate limiting is Q12.
 
-### 6. Submit UI and confirmation (blocked on Q1 and Q2)
+### 6. Customer-facing order flow (Requirement 12)
 
-- **Submit control.** Screen 26 has no submit control. Its place, label and look, and the
-  customer-details fields, need an approved design. The client side is ready: `submitOrder`,
-  `useTransition` to disable the control while pending (requirement 9.8), errors shown inline, and
-  the selections kept on failure.
-- **Confirmation page.** It lives at `app/order/[id]/confirmation/page.tsx`. It checks the id with
-  `isOrderId` and shows only an "order received" message and the id. It doesn't read the store, so it
-  can't reveal whether an order exists or what it contains (requirement 9.10). Its copy and design
-  aren't in the deck (Q1).
+The owner's flow: wizard, then **details**, then **review** (the summary), then **SUBMIT ORDER**.
+There is no payment. The screens are built from existing controls and tokens, with no new design
+direction. The deck has no screen for them, so their copy comes from the owner (approved, below);
+only the error message wording is still open (Q14).
+
+**Approved copy** (owner, in the design's capitals except the subtitle):
+
+| Where | Text |
+|---|---|
+| Details step title | `YOUR DETAILS` |
+| Details step subtitle (sentence case, shown exactly as written) | `Enter your contact information so we can follow up on your suit order.` |
+| Field labels | `FULL NAME`, `EMAIL ADDRESS`, `PHONE NUMBER` |
+| Summary block caption | `CUSTOMER DETAILS` |
+| Submit control | `SUBMIT ORDER` |
+
+No field hints, placeholder text or other copy is added.
+
+**6.1 Wizard state (`WizardContext.tsx`, Task 7.2).** The state becomes
+`{ step, selections, customer: CustomerDraft, submittedOrderId?: string }`. The customer draft is
+**not** part of `WizardSelections`, so it never reaches `parseSelections()`, pricing or the ticket.
+- New actions: `setCustomerField(field, value)` and `markSubmitted(orderId)`. `clearAll` resets the
+  draft and the submitted id too.
+- The context value exposes `customer`, `setCustomerField`, `submittedOrderId` and
+  `markSubmitted`.
+- `canGoNext` uses `isStepComplete(currentStep, selections, customer)` (section 1).
+- Details stay in memory only (no storage, cookie or URL). They survive BACK and NEXT because they
+  live in the provider.
+
+**6.2 Step order (`steps.config.ts`, Task 7.2).** `wizardSteps` becomes `[...designSteps,
+...measurement steps, "customerDetails", "summary"]`, and `WizardStepId` gains `"customerDetails"`.
+That makes 28, 29 or 30 shown steps (requirement 1.3). `customerDetailsStep` config holds the field
+list (id, label, input type, autocomplete hint, max length) with the labels "FULL NAME", "EMAIL
+ADDRESS" and "PHONE NUMBER", the title "YOUR DETAILS" and the sentence-case subtitle. The summary's
+caption "CUSTOMER DETAILS" and the label "SUBMIT ORDER" go in `summaryCopy` (`summary.config.ts`),
+next to the other summary copy. Prices and validation limits don't live in these configs.
+
+**6.3 `CustomerDetailsStep.tsx` (new, Task 7.2).** Rendered by `Wizard.tsx` for `customerDetails`
+with the same props as the other steps (`onNext`, `onBack`, `canGoNext`, `canGoBack`,
+`focusTitle`).
+- `StepTitle` ("YOUR DETAILS") and `StepNav` as on every step.
+- The subtitle sits under the title. It is **sentence case**: it uses the existing `text-body` token
+  (regular weight, the style of the measurement instructions), centred, with no uppercase transform
+  and no letter-spacing change. It does not use the option-step subtitle style (`text-option`),
+  which is uppercase.
+- Three pill inputs in the style of the screen 29 profile screen (`DESIGN.md`, "Controls",
+  measurement input), each with a visible label, a native `type` (`text`, `email`, `tel`),
+  `autoComplete` (`name`, `email`, `tel`) and `maxLength`.
+- A field is marked invalid only after the customer has left it (or tried to continue), using
+  `parseCustomerDetails` from section 1a. NEXT stays disabled until all three parse.
+- No new tokens, colours or fonts.
+
+**6.4 `SummaryStep.tsx` (Task 7.3).**
+- **Review.** A read-only `CustomerBlock` (built with the existing `TextBlock`, like the monogram
+  and measurements blocks) shows the three details below the grid, so the customer reviews the
+  suit, measurements, tailor note, total and contact details together. Its caption is
+  `summaryCopy.customerDetails` = "CUSTOMER DETAILS" (approved). The block is the **last** review
+  block, after the measurements. The existing blocks and the price pill don't change.
+- **Submit control.** `StepNav` gets an optional `nextLabel` prop (default "NEXT", so every other
+  step is unchanged). The summary passes `nextLabel={summaryCopy.submitOrder}` ("SUBMIT ORDER") and
+  `showNext`. `StepNav` already sits at the very bottom of the summary, below every review block,
+  so the control ends up where the owner approved: at the bottom of the final summary, after the
+  customer has reviewed everything, as the standard pill beside BACK (assumption A11). It is enabled
+  only when `isCompleteSelections` and `parseCustomerDetails(customer).ok` both hold.
+- **Submit.** `useTransition` wraps the call
+  `submitOrder({ selections, customer: { name, email, phone } })`. Only those three values are sent,
+  never a price. The control is disabled while pending (requirement 9.8).
+- **Result.**
+  - `ok`: `markSubmitted(orderId)`. The control stays disabled so the same order isn't submitted
+    twice (requirement 12.12). Nothing else changes on screen yet.
+  - `invalidCustomer`: the failing fields are shown on the details step (BACK) and in a message on
+    the summary.
+  - `invalidOrder`, `unavailable` or a thrown error (network): a message is shown, the selections
+    and details are kept, and the customer can try again.
+
+  The error and failure messages have no approved wording yet (Q14). They will be short, won't
+  mention payment, and are proposed in the task report and approved before they are committed. The
+  invalid state itself (marked field, `aria-invalid`, a linked message) doesn't depend on the
+  wording.
+
+**6.5 Confirmation page (Task 8, blocked on Q1).** It lives at `app/order/[id]/confirmation/page.tsx`.
+It checks the id with `isOrderId` and shows only an order-received message and the id. It doesn't
+read the store, so it can't reveal whether an order exists or what it contains (requirement 9.10).
+Its design and copy aren't in the deck and **aren't decided: none will be invented.** When it exists,
+the summary calls `clearAll()` and navigates to it. (Leaving `/design` also discards the provider's
+state, so `clearAll()` is explicit rather than the only safeguard.)
+
+Because Task 7 alone ends in a silent success state, Tasks 7 and 8 are released together
+(requirement 12.12). Nothing is deployed in between.
 
 ### 7. Admin ticket (no visual change)
 
@@ -218,7 +348,7 @@ the "CODE NOT ON FILE" fallback stay unchanged.
 | Spec §6 field | Order record | Note |
 |---|---|---|
 | `id` | `id` | UUID |
-| `user_id` | `customerName`, `customerEmail` | No accounts in v1 (A5) |
+| `user_id` | `customerName`, `customerEmail`, `customerPhone` | No accounts in v1 (A5). Spec §6 `User` has name and email; the phone number is the owner's addition. |
 | `status` | `status` | `submitted` only in v1 |
 | `jacket_fabric_swatch_id` | `selections.fabric` `{family, swatch}` | Swatch ids are unique per family |
 | `jacket_style_id`, `jacket_fit`, `lapel_thickness`, `lapel_style`, `back_vent` | `selections.jacketStyle`, `jacketFit`, `lapelThickness`, `lapelStyle`, `backVent` | Config option ids |
@@ -236,7 +366,9 @@ the "CODE NOT ON FILE" fallback stay unchanged.
 | Situation | Behaviour |
 |---|---|
 | Incomplete or invalid selections sent to `submitOrder` | `invalidOrder`; nothing stored |
-| Missing or invalid name or email | `invalidCustomer`; nothing stored |
+| Missing or invalid name, email or phone | `invalidCustomer` with the failing `fields`; nothing stored; the customer corrects the field and retries |
+| The server action throws or the network fails (client) | A message is shown; selections and details are kept; the customer can retry |
+| Submit after a successful order | The control is disabled, so no second order is created from the same session |
 | `ORDERS_DIR` unset, not absolute or not writable | `unavailable`; nothing stored; the wizard keeps the selections |
 | `calculatePrice` throws on the summary | Shows "AED —" (only reachable through `goTo()`, which no UI calls) |
 | A stored record fails validation | The ticket shows "ORDER NOT FOUND" (unchanged) |
@@ -249,6 +381,12 @@ the "CODE NOT ON FILE" fallback stay unchanged.
 - Order ids are random UUIDs and pass `isOrderId()` before any file path is built.
 - The confirmation page shows only the id. Contact details and measurements never leave the server
   except on the authenticated ticket, and the ticket doesn't show contact details either.
+- **Customer details are personal data.** They exist in the browser only in memory, travel only in
+  the `submitOrder` call, are validated again on the server, and are stored only in the order record
+  (file mode 600). They are never in a URL, a log line (the action logs only the store error, not
+  the record), the confirmation or the ticket's HTML and RSC payload. Browser validation is a
+  convenience; the server doesn't trust it.
+- Public submission has no rate limit yet (Q12).
 
 ## Testing strategy
 
@@ -260,3 +398,14 @@ the "CODE NOT ON FILE" fallback stay unchanged.
 - **Submission (task 6).** Call the action from a temporary, uncommitted test route against a
   temporary `ORDERS_DIR`, and delete the route afterwards. Check that the stored record matches
   `OrderRecord`, that a tampered client total has no effect, and that the order appears on `/admin`.
+- **Customer details (task 7.1).** With a Node harness on the real modules: `parseCustomerPhone`
+  and `parseCustomerDetails` over valid and invalid values (empty, too short or long, letters,
+  extra "+", 6 and 16 digits, non-strings); `submitOrder` stores `customerPhone` and rejects each
+  missing or invalid field with the right `fields`; nothing is stored on failure; the admin ticket
+  HTML and RSC payload contain no email or phone. Old fixtures need `customerPhone` added.
+- **Wizard and summary (tasks 7.2 and 7.3).** In a browser: the shown-step counts are 28, 29 and 30;
+  NEXT on the details step follows the three fields; details survive BACK and NEXT and aren't in
+  storage or the URL; the summary shows the details block and the total; "SUBMIT ORDER" is enabled
+  only with complete selections and valid details; a tampered client total is ignored; a double
+  click creates one order; a failed submission keeps everything. Compare the new screens with the
+  existing ones for spacing and type (they have no reference screenshot).
