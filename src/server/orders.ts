@@ -95,6 +95,29 @@ async function readOrder(dir: string, id: string): Promise<ProductionOrder | nul
 }
 
 /**
+ * Order references are the random UUIDs (version 4) that the submission action creates with
+ * crypto.randomUUID(): 122 random bits, so one can't be guessed or counted up to. The public
+ * confirmation lookup accepts nothing else, so it can't be used to probe for other ids.
+ */
+const ORDER_REFERENCE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/**
+ * PUBLIC lookup for the order confirmation page (/order/[id]/confirmation). It needs no admin
+ * session, so it returns the least possible: the reference itself, when a valid stored order has
+ * that reference, and null otherwise (not a reference, no such order, an invalid record, or no
+ * store configured). The order is read here only to prove it exists; nothing from it leaves this
+ * function. Being given an id is never authorization to see an order: the admin readers above stay
+ * behind requireAdminSession().
+ */
+export async function getOrderReference(id: unknown): Promise<string | null> {
+  if (typeof id !== "string" || !ORDER_REFERENCE.test(id)) return null;
+  const dir = ordersDir();
+  if (!dir) return null;
+  const order = await readOrder(dir, id);
+  return order ? order.id : null;
+}
+
+/**
  * Stores a new order. Only the order-submission action calls this. It needs no admin session:
  * it is the public write path, and this module is server-only. The record is written to a hidden
  * temp file and renamed into place, so a reader never sees a half-written order. An existing order

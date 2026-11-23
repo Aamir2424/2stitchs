@@ -53,3 +53,25 @@ export const ourStory = {
   paragraphs: ["Our story is being written and will be shared here soon."],
   cta: { label: "DESIGN YOUR SUIT", href: "/design" },
 };
+
+/**
+ * Order confirmation (/order/[id]/confirmation), shown after the server has stored an order.
+ * Copy approved by the owner exactly as written; the deck has no screen for it. The order
+ * reference has no label because none was approved. Spacing reuses the customer details step's
+ * values (steps.config.ts, customerDetailsStep).
+ */
+export const orderConfirmation = {
+  title: "ORDER REQUEST RECEIVED",
+  // Sentence case, shown exactly as written (text-body, not uppercased).
+  message: "Thank you. Your suit order request has been received. Our team will contact you to confirm the details.",
+  newDesignLabel: "START A NEW DESIGN",
+  /** START A NEW DESIGN opens the wizard at its first step. */
+  newDesignHref: "/design",
+  layout: {
+    /** Title box bottom to the message. */
+    messageTop: 14.5,
+    /** Message to the order reference, and the reference to the button. */
+    referenceTop: 46.5,
+    buttonTop: 46.5,
+  },
+};

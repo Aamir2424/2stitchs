@@ -47,8 +47,8 @@ server-only code, so the same code runs in the browser bundle and on the server.
 | 2.4, 3.7, 10 Server validation | `parseSelections()` plus `isCompleteSelections()` / `parseCompleteSelections()` in `src/lib/selections.ts`. | Done (Task 1) |
 | 6–8 Pricing | `calculatePrice()` and `formatPrice()` in `src/lib/pricing.ts`; `SummaryStep` shows the total. | Done (Tasks 2–3) |
 | 9 Submission (server) | `submitOrder` in `app/design/actions.ts`, `createOrder()` and `OrderRecord` in `src/server/orders.ts`. Customer details: name, email and phone. | Done (Tasks 4–6; phone number added in Task 7.1, approved) |
-| 9, 12 Submission (customer-facing) | No customer-details step, no details block on the summary, no submit control; nothing calls `submitOrder` except test code. | **Task 7.2–7.3** |
-| 9.9 Confirmation | None. | Blocked (Q1, Task 8) |
+| 9, 12 Submission (customer-facing) | `CustomerDetailsStep.tsx` (full name, email, phone) before the summary; a CUSTOMER DETAILS block and the SUBMIT ORDER control on `SummaryStep.tsx`, which calls `submitOrder` and shows the approved failure messages; shared rules in `src/lib/customer.ts`. | Done (Tasks 7.1–7.3) |
+| 9.9 Confirmation | Page `app/order/[id]/confirmation/page.tsx`, `OrderConfirmation.tsx`, `getOrderReference()` in `src/server/orders.ts`, `proxy.ts` (404); copy in `orderConfirmation` (`src/content/pages.ts`). | Done (Task 8, revised to a refresh-safe route) |
 | 11 Ticket | `/admin` with `getOrder()`, `SummaryGrid variant="ticket"`, `ticketCopy.codeNotOnFile`. `ProductionOrder` has no pricing or email. | Done; must also exclude the phone (Task 7.1) |
 
 ## Components and interfaces
@@ -239,8 +239,8 @@ Built in Task 6 and **extended, not rewritten, in Task 7.1**: the input gains `p
    the validated customer name, email and phone.
 5. `createOrder(record)`. `notConfigured` or a write error gives `unavailable`. Nothing is partially
    written, because of the temp file and rename.
-6. Return `{ ok: true, orderId }`. What the client does next is section 6.4 (Task 7.3: disable the
-   control) and 6.5 (Task 8: confirmation page and `clearAll()`).
+6. Return `{ ok: true, orderId }`. What the client does next is section 6.4 (Task 7.3: send, handle
+   results) and 6.5 (Task 8: the confirmation).
 
 Server actions are public endpoints, so every input is treated as untrusted. No price, total or
 delta is read from the input. The body is limited by Next's default server-action size limit (1 MB).
@@ -262,6 +262,9 @@ approved (below), including the two submission failure messages (Q14 is resolved
 | Field labels | `FULL NAME`, `EMAIL ADDRESS`, `PHONE NUMBER` |
 | Summary block caption | `CUSTOMER DETAILS` |
 | Submit control | `SUBMIT ORDER` |
+| Confirmation title | `ORDER REQUEST RECEIVED` |
+| Confirmation message (sentence case, shown exactly as written) | `Thank you. Your suit order request has been received. Our team will contact you to confirm the details.` |
+| Confirmation button | `START A NEW DESIGN` |
 | Validation message, full name | `ENTER YOUR FULL NAME.` |
 | Validation message, email address | `ENTER A VALID EMAIL ADDRESS.` |
 | Validation message, phone number | `ENTER A PHONE NUMBER WITH 7 TO 15 DIGITS.` |
@@ -280,6 +283,10 @@ field hints, placeholder text or other copy is added.
 - The context value exposes `customer`, `setCustomerField`, `submittedOrderId` and
   `markSubmitted`.
 - `canGoNext` uses `isStepComplete(currentStep, selections, customer)` (section 1).
+- **Submitted state (Task 8).** While `submittedOrderId` is set, the reducer ignores every action
+  except `clearAll`, so nothing can edit, move or resubmit the order while the browser is going to
+  the confirmation page. `markSubmitted` only sets the id; the page load that follows discards the
+  in-memory wizard.
 - Details stay in memory only (no storage, cookie or URL). They survive BACK and NEXT because they
   live in the provider.
 
@@ -326,8 +333,8 @@ with the same props as the other steps (`onNext`, `onBack`, `canGoNext`, `canGoB
   `submitOrder({ selections, customer: { name, email, phone } })`. Only those three values are sent,
   never a price. The control is disabled while pending (requirement 9.8).
 - **Result.**
-  - `ok`: `markSubmitted(orderId)`. The control stays disabled so the same order isn't submitted
-    twice (requirement 12.12). Nothing else changes on screen yet.
+  - `ok`: `markSubmitted(orderId)` (Task 8) freezes the wizard, then
+    `window.location.replace(orderConfirmationPath(orderId))` loads the confirmation page (section 6.5).
   - `invalidCustomer`: the summary shows the approved validation message of each failed field,
     one line per field, in field order. The customer goes BACK to correct them. Nothing is cleared.
   - `invalidOrder`: the summary shows `YOUR ORDER IS INCOMPLETE. GO BACK AND CHECK EVERY STEP.`
@@ -338,16 +345,38 @@ with the same props as the other steps (`onNext`, `onBack`, `canGoNext`, `canGoB
     wording lives in config: `submitFailureCopy` (`summary.config.ts`) for the two failure
     messages, and `customerDetailsStep.errors` (`steps.config.ts`) for the field messages.
 
-**6.5 Confirmation page (Task 8, blocked on Q1).** It lives at `app/order/[id]/confirmation/page.tsx`.
-It checks the id with `isOrderId` and shows only an order-received message and the id. It doesn't
-read the store, so it can't reveal whether an order exists or what it contains (requirement 9.10).
-Its design and copy aren't in the deck and **aren't decided: none will be invented.** When it exists,
-the summary calls `clearAll()` and navigates to it. (Leaving `/design` also discards the provider's
-state, so `clearAll()` is explicit rather than the only safeguard.)
-
-Because Task 7 alone ends in a silent success state, Tasks 7 and 8 are released together
-(requirement 12.12). Nothing is deployed in between.
-
+**6.5 Confirmation (Task 8, revised).** A page, `/order/[id]/confirmation`, so a refresh or a reopened
+URL still shows the reference.
+- **Route.** `app/order/[id]/confirmation/page.tsx` is a server component. It awaits `params`, calls
+  `getOrderReference(id)` and renders `OrderConfirmation` with that string, or calls `notFound()`.
+  It is `noindex` and sets `instant = false` (Cache Components requires this for a route that blocks
+  on a runtime lookup).
+- **Lookup.** `getOrderReference(id)` in `src/server/orders.ts` is public, needs no admin session,
+  and returns only the id string or `null`. It accepts only a UUID v4 (what `crypto.randomUUID()`
+  makes; 122 random bits), then reads and validates the record with the existing `readOrder` and
+  `parseOrder`. A missing store, an invalid id or a missing order gives `null`. The order object
+  never leaves `orders.ts` through it. Being given an id never authorizes anything else: the admin
+  readers still call `requireAdminSession()`. Task 10 replaces the internals of this function with
+  the real store, keeping its signature.
+- **Real 404.** Under Cache Components the route's shell is prerendered, so the status is 200 before
+  the page runs and `notFound()` alone gives a 200 with a not-found body (tested). The root-level
+  `proxy.ts` (matcher `/order/:id/confirmation`) calls the same `getOrderReference` and, for `null`,
+  rewrites to a path that doesn't exist, which answers 404. A valid reference continues to the
+  page. `generateStaticParams` was tried first and does not help for runtime ids.
+- **Redirect.** `SummaryStep` navigates only for the server's `ok` result, with `window.location.replace`
+  (a full page load, `src/lib/order-paths.ts`): Next keeps a page's state alive after client-side
+  navigation, so Back could revive the old wizard. `replace` keeps the summary out of the history.
+- **Content.** The approved title, message (sentence case, `text-body`), the reference (`text-subheading`,
+  `maroon`, one click selects it, wraps on narrow screens, no label, Q15) and `START A NEW DESIGN`
+  (`orderConfirmation` in `src/content/pages.ts`). Nothing else.
+- **START A NEW DESIGN.** A plain link to `/design` (`PillLink fullReload`), so the wizard is a new,
+  empty page at step 1. It doesn't touch the saved order, and Back or Forward never sends an order,
+  because only the summary's `submitOrder` call does.
+- **No duplicates.** `SummaryStep`'s guards (disabled while pending, a synchronous in-flight flag)
+  and the frozen reducer prevent two sends.
+- **Layout.** No reference screen exists, so it reuses the customer details step's title position and
+  spacing and the existing controls and tokens. The content fits at 390px. (The site header overflows
+  horizontally at 390px on every page; this predates Task 8.)
 ### 7. Admin ticket (no visual change)
 
 `app/admin/page.tsx` keeps using `getOrder()` and `SummaryGrid`. The only change is in `orders.ts`
@@ -390,8 +419,11 @@ the "CODE NOT ON FILE" fallback stay unchanged.
 - Prices are computed on the server only, from config; client totals are ignored (spec §7).
 - `orders.ts` stays `server-only`, and reads still call `requireAdminSession()`.
 - Order ids are random UUIDs and pass `isOrderId()` before any file path is built.
-- The confirmation page shows only the id. Contact details and measurements never leave the server
-  except on the authenticated ticket, and the ticket doesn't show contact details either.
+- The confirmation shows only the approved copy and the order reference. Contact details and
+  measurements never leave the server except on the authenticated ticket, and the ticket doesn't
+  show contact details either. The reference is an unguessable UUID v4. The confirmation URL
+  exposes only that id, resolved on the server through `getOrderReference()`; an unknown id is a
+  404.
 - **Customer details are personal data.** They exist in the browser only in memory, travel only in
   the `submitOrder` call, are validated again on the server, and are stored only in the order record
   (file mode 600). They are never in a URL, a log line (the action logs only the store error, not
@@ -420,3 +452,12 @@ the "CODE NOT ON FILE" fallback stay unchanged.
   only with complete selections and valid details; a tampered client total is ignored; a double
   click creates one order; a failed submission keeps everything. Compare the new screens with the
   existing ones for spacing and type (they have no reference screenshot).
+- **Confirmation (task 8, route).** In a browser against a production build with a temporary
+  `ORDERS_DIR` and a second server whose store is unavailable: a successful order navigates to
+  `/order/<id>/confirmation` with the stored order's id, the exact copy and button; the same
+  page shows after a refresh and after reopening the URL; three rapid clicks create one order;
+  invalid, malformed, non-v4 and nonexistent ids give HTTP 404 for HTML and RSC requests; the HTML
+  and RSC payload contain the id and none of the name, email, phone, price, selections or
+  measurements; a failed submission (store unavailable) stays on `/design` with a message and
+  all data kept; Back and Forward do not send an order; START A NEW DESIGN opens an empty wizard at
+  step 1 and leaves the stored file unchanged. The admin ticket and list still show no contact details.

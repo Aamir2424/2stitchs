@@ -16,17 +16,35 @@ export function SectionHeading({ children, as: Tag = "h2", className = "" }: Hea
   );
 }
 
-/** The design's standard 287 x 42 burgundy pill (DESIGN.md, Controls) as a link. */
-export function PillLink({ href, children, className = "" }: { href: string; children: string; className?: string }) {
+/**
+ * The design's standard 287 x 42 burgundy pill (DESIGN.md, Controls) as a link. `fullReload` makes
+ * it a plain link, so the browser loads the target as a new page and no client-side state survives
+ * (START A NEW DESIGN uses it to open a fresh wizard).
+ */
+export function PillLink({
+  href,
+  children,
+  className = "",
+  fullReload = false,
+}: {
+  href: string;
+  children: string;
+  className?: string;
+  fullReload?: boolean;
+}) {
+  const classes =
+    `${trackWide} flex h-control w-cta max-w-full items-center justify-center rounded-control bg-burgundy ` +
+    `text-button text-paper uppercase transition-opacity hover:opacity-90 ` +
+    `focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${className}`;
+  if (fullReload) {
+    return (
+      <a href={href} className={classes}>
+        {children}
+      </a>
+    );
+  }
   return (
-    <Link
-      href={href}
-      className={
-        `${trackWide} flex h-control w-cta max-w-full items-center justify-center rounded-control bg-burgundy ` +
-        `text-button text-paper uppercase transition-opacity hover:opacity-90 ` +
-        `focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${className}`
-      }
-    >
+    <Link href={href} className={classes}>
       {children}
     </Link>
   );

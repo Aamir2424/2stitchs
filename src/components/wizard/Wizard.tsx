@@ -38,7 +38,7 @@ export default function Wizard() {
       setNavigated(true);
       back();
     },
-    // The summary is the last step; submitting the order comes later.
+    // The summary is the last step; its own SUBMIT ORDER control sends the order.
     canGoNext: canGoNext && !isLastStep,
     canGoBack: !isFirstStep,
     focusTitle: navigated,

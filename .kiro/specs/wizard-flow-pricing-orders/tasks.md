@@ -3,8 +3,8 @@
 Run one task at a time (Prompt 16), and review and commit after each. Every task must pass
 `npx tsc --noEmit -p .`, `npm run lint` and `npm run build`, and must not change any visual design.
 Tasks marked **BLOCKED** wait for the open question named; don't start them until it is answered.
-Task 7 was unblocked by the owner's confirmed order flow (Requirement 12). Tasks 8 and 10 stay
-blocked (Q1 for the confirmation page, Q3 for production delivery).
+Task 7 was unblocked by the owner's confirmed order flow (Requirement 12), and Task 8 by the
+owner's approved confirmation. Task 10 stays blocked (Q3, production delivery).
 
 Customer order flow: wizard, then customer details (full name, email, phone: all required), then
 review on the summary, then "SUBMIT ORDER". An order request, not a payment checkout.
@@ -69,7 +69,7 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
       unset `ORDERS_DIR` each store nothing and return the right error.
   - _Requirements: 6.3, 6.4, 9.1–9.7, 9.13, 10.1–10.3_
 
-- [ ] 7. **UNBLOCKED (owner's flow, Requirement 12):** customer details, review and submit control
+- [x] 7. Customer details, review and submit control (owner's flow, Requirement 12; 7.1–7.3 done and committed)
 
   The flow: details, then review on the summary, then "SUBMIT ORDER". An **order request, not a
   payment checkout**: no payment code, fields or copy. Three sub-tasks, one commit each, in this
@@ -82,8 +82,8 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
   **Approved validation messages** (Task 7.2): "ENTER YOUR FULL NAME.", "ENTER A VALID EMAIL
   ADDRESS.", "ENTER A PHONE NUMBER WITH 7 TO 15 DIGITS.". **Approved submission failure messages**
   (Task 7.3): "YOUR ORDER IS INCOMPLETE. GO BACK AND CHECK EVERY STEP." and "WE COULD NOT SEND YOUR
-  ORDER. PLEASE TRY AGAIN.". Q14 is resolved: no copy for these screens is open. Don't invent
-  confirmation page design or copy.
+  ORDER. PLEASE TRY AGAIN.". Q14 is resolved: no copy for these screens is open. The confirmation
+  copy is approved too (Task 8).
 
   - [x] 7.1 Server: the phone number and shared customer validation
     - Create `src/lib/customer.ts` (design §1a): move `parseCustomerName` and `parseCustomerEmail`
@@ -147,20 +147,27 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
       "CUSTOMER DETAILS" block; the summary otherwise matches `reference/screen_26.png` as before.
     - _Requirements: 8.1–8.3, 9.1, 9.6–9.8, 9.11, 12.8–12.13_
 
-  - After 7.3, the customer can submit an order, but sees nothing after success until Task 8.
-    **Don't deploy between 7 and 8.**
+  - After 7.3 alone the customer could submit but saw nothing after success. Task 8 closed that gap,
+    so the order flow is complete on the customer side.
 
-- [ ] 8. **BLOCKED (Q1, confirmation page only):** confirmation page
-  - Needs approved design and copy for the confirmation page. Nothing about it is decided and none
-    is to be invented.
-  - When unblocked: build `app/order/[id]/confirmation/page.tsx` (design §6.5). It checks the id with
-    `isOrderId`, shows only the approved message and the id, and doesn't read the store. The summary
-    calls `clearAll()` and navigates to it after a successful submission. Depends on Task 7.3.
-  - _Requirements: 9.9, 9.10, 12.12_
+- [x] 8. Order confirmation (implemented as a refresh-safe route; owner-approved copy and behaviour; commit pending)
+  - New page `app/order/[id]/confirmation/page.tsx` and `src/components/site/OrderConfirmation.tsx`
+    with the approved title, message, the order reference (no label, Q15) and "START A NEW DESIGN"
+    (copy in `orderConfirmation`, `src/content/pages.ts`). Design §6.5.
+  - `getOrderReference()` in `src/server/orders.ts`: UUID v4 only, returns only the id or `null`.
+  - `proxy.ts`: answers an unknown reference with a real HTTP 404 (Cache Components serves the
+    shell with 200 otherwise).
+  - `SummaryStep.tsx`: on the server's `ok`, `markSubmitted` then a full-page redirect through
+    `orderConfirmationPath()` (`src/lib/order-paths.ts`). No second submission mechanism.
+    `WizardContext.tsx`: `markSubmitted` only sets the id; the reducer ignores everything except
+    `clearAll` while it is set. `PillLink` gained `fullReload` for START A NEW DESIGN.
+  - Pricing, validation, the server action, the order store and admin are untouched.
+  - Verified (design "Testing strategy"): redirect, refresh, reopen, 404s, no private data, failure
+    path, one order for rapid clicks, Back/Forward, and START A NEW DESIGN.
+  - _Requirements: 9.9, 9.10, 9.11, 12.12_
 
-- [x] 9. End-to-end check (done through the temporary route; repeat the submit part through the
-  real control after Task 7.3, and the confirmation part after Task 8; the fixtures then need a
-  phone number)
+- [x] 9. End-to-end check (done through the temporary route; the submit and confirmation parts were
+  repeated through the real controls in Tasks 7.3 and 8)
   - Walk the wizard four times: 2-Piece with pants NO, 3-Piece with pants YES, the screen 26 order
     and E6. Check each summary total against design.md.
   - Submit each order through the task 6 route (or the real control once task 7 exists), then open
@@ -181,4 +188,4 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
 - Rate limiting and CAPTCHA (Q12), accounts and saved profiles (spec §3, Phase 2), **any payment
   processing** (this is an order request), and persisting wizard state across reloads.
 - Where orders go in production, and how the business sees the contact details (Task 10, Q3, Q5).
-- A confirmation page design or copy (Task 8, Q1).
+- A label for the order reference (Q15).

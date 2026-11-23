@@ -9,6 +9,7 @@ import { monogramFontVariables } from "@/src/fonts/monogram";
 import { parseCustomerDetails, type CustomerDraft, type CustomerField } from "@/src/lib/customer";
 import { StepNav, StepTitle, trackLabel, trackWide } from "./StepChrome";
 import { calculatePrice, formatPrice, PricingError } from "@/src/lib/pricing";
+import { orderConfirmationPath } from "@/src/lib/order-paths";
 import { isCompleteSelections } from "@/src/lib/selections";
 import { useWizard, type WizardSelections } from "./WizardContext";
 
@@ -30,8 +31,9 @@ type Failure = { kind: "invalidOrder" | "unavailable" } | { kind: "invalidCustom
  * The last review block shows the customer's details, and "SUBMIT ORDER" (the pill NEXT uses on
  * other steps) sends the order to the submitOrder server action (requirement 12). Only the
  * selections and the three details are sent; the server validates them again and calculates the
- * price itself. On failure nothing is cleared. After success the control stays disabled; the
- * confirmation page and clearing the wizard are Task 8.
+ * price itself. On failure nothing is cleared and nothing navigates. On success the server's order
+ * id is recorded (which freezes this wizard) and the page is replaced by the order confirmation,
+ * /order/<id>/confirmation (Task 8).
  */
 export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
   const titleId = useId();
@@ -61,6 +63,11 @@ export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
         if (result.ok) {
           // Stays "sending" for good: the order is stored, and it must not be sent twice.
           markSubmitted(result.orderId);
+          // A full page load, not a client-side navigation: Next keeps a page's state alive after
+          // you navigate away from it, so Back or a later visit to /design could show this
+          // finished order again. Replacing the document discards it, and replacing the history
+          // entry means Back leaves the wizard instead of returning to a sent order.
+          window.location.replace(orderConfirmationPath(result.orderId));
           return;
         }
         setFailure(result.error === "invalidCustomer" ? { kind: "invalidCustomer", fields: result.fields } : { kind: result.error });

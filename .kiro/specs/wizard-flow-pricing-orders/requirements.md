@@ -23,8 +23,9 @@ an online payment checkout**:
 5. The server validates and saves the order: customer details, suit selections, measurements and the
    price it calculated itself.
 
-No payment is processed. Requirement 12 specifies this flow. The confirmation page (design and copy)
-and the production destination of orders are still open: see Q1 and Q3.
+No payment is processed. Requirement 12 specifies this flow. After the server has stored the order,
+the customer sees an owner-approved confirmation (Requirement 9.9). Only the production destination
+of orders is still open: see Q3.
 
 ### Sources and precedence
 
@@ -46,7 +47,8 @@ and the production destination of orders are still open: see Q1 and Q3.
   12.5, 12.8, 12.9, 12.11), including the three field validation messages and the two submission
   failure messages. No copy for these screens is still open (Q14 is resolved).
 - No payment processing, payment fields or payment copy anywhere (Requirement 12.1).
-- No invented confirmation page design or copy (Q1).
+- The confirmation uses only the owner-approved copy (Requirement 9.9). No other confirmation copy,
+  promise or order status is added.
 - Prices live only in config and are summed only by `calculatePrice()`.
 - No invented prices, fabric codes, customer data or business rules. Anything the sources don't
   settle is listed under [Open questions](#open-questions).
@@ -306,13 +308,30 @@ ordering before I submit.
 7. WHEN storing fails or no order store is configured, the server SHALL return an error, store
    nothing partial, and the wizard SHALL keep the customer's selections.
 8. WHILE a submission is in progress, the submit control SHALL be disabled, so one click creates at most one order.
-9. WHEN the order is stored, the customer SHALL see the confirmation (spec §3:
-   `/order/:id/confirmation`), and the wizard state SHALL be cleared.
-10. The confirmation SHALL NOT show order details, measurements or the customer's contact details,
-    so anyone holding the URL learns nothing beyond the order id.
-11. The submit control and the customer-details capture follow the confirmed flow in Requirement 12
-    and are no longer blocked. The **confirmation page remains blocked** until its design and copy
-    are approved (Open question Q1). No confirmation page design or copy SHALL be invented.
+9. WHEN, and only when, the server has stored the order (the `ok` result of the submission action),
+   the browser SHALL go to the page `/order/[id]/confirmation`, where `[id]` is the order id the
+   server returned (owner decision, assumption A12). The customer SHALL be able to refresh that page
+   or reopen its URL and still see the order reference. The page SHALL show exactly:
+   - the title "ORDER REQUEST RECEIVED";
+   - the message, in sentence case: "Thank you. Your suit order request has been received. Our team
+     will contact you to confirm the details.";
+   - the order reference: the id of the stored order, exactly as stored, clearly displayed, with no
+     label (none is approved, Q15);
+   - one button, "START A NEW DESIGN".
+   No other copy, promise or order status SHALL be added. The browser SHALL NOT go to the page after
+   a failed submission, and the submission flow SHALL have no second mechanism that sends an order.
+   The page SHALL resolve the reference on the server through the order store, and SHALL answer an
+   invalid or nonexistent reference with a real HTTP 404. Only the reference id SHALL reach the page
+   (HTML, RSC payload and network responses): never the order object, the customer's name, email or
+   phone, selections, measurements, price or any internal data. Knowing an id SHALL NOT give access
+   to any private data (ids are random UUID v4 values); the page SHALL be marked noindex.
+   WHEN the customer clicks "START A NEW DESIGN", the browser SHALL load `/design` as a new page, so
+   the wizard starts at the first step with no selections, details or confirmation state. The saved
+   order SHALL NOT be deleted or changed, and going back or forward SHALL NOT send an order again.
+10. The confirmation SHALL NOT show order details, measurements, the customer's contact details or
+    any price: only the approved copy, the order reference and the button.
+11. The submit control and the customer-details capture follow the confirmed flow in Requirement 12.
+    The confirmation follows requirement 9.9. No confirmation copy beyond 9.9 SHALL be invented.
 12. How a stored order reaches the business (email, WhatsApp, database) is Open question Q3. Until it
     is decided, orders SHALL be stored only through the order-store interface (Requirement 10.5).
 13. There is no payment step. This is an order request, not a checkout (spec §1: manual checkout;
@@ -445,10 +464,9 @@ send it, so that 2Stitchs knows who I am and how to reach me about my suit.
     | `invalidCustomer` | the approved validation message (12.5) of each failed field |
     | `invalidOrder` | "YOUR ORDER IS INCOMPLETE. GO BACK AND CHECK EVERY STEP." |
     | `unavailable`, or the request itself fails (no network) | "WE COULD NOT SEND YOUR ORDER. PLEASE TRY AGAIN." |
-12. WHEN the order is stored, the submit control SHALL stay disabled, so the same order can't be
-    submitted twice. Showing the confirmation and clearing the wizard belong to Requirement 9.9 and
-    are blocked (Q1). Until they exist, no new customer-visible text is added after submission, so
-    tasks 7 and 8 SHALL be released together.
+12. WHEN the order is stored, the browser goes to the confirmation page (Requirement 9.9). Until the
+    page loads, the wizard state accepts no change, so the same order can't be submitted twice; the
+    confirmation page has no submit control.
 13. The new step, the summary's details block and the submit control SHALL be built from existing
     controls and tokens (`DESIGN.md`: the screen 29 pill input, the standard pill, `StepNav`,
     `TextBlock`, the step title and the sentence-case `text-body` style the measurement screens
@@ -474,6 +492,7 @@ send it, so that 2Stitchs knows who I am and how to reach me about my suit.
 | A9 | `customerPhone` becomes a required field of record version 1 with no version bump and no migration. | No order has been submitted through the site: only test fixtures exist, and the submit control doesn't exist yet. Old fixtures are rejected, as already happens for records without a version. |
 | A10 | The customer-details step sits between the last measurement screen and the summary. | The owner's flow puts entering the details before the review, and the summary is the review. |
 | A11 | The "SUBMIT ORDER" control sits at the bottom of the final summary, after the review blocks, in the existing BACK / NEXT button row as the standard 287×42 pill (`StepNav`), which the summary doesn't use for NEXT today. | **Approved by the owner**: the button belongs at the bottom of the final summary, after the customer has reviewed everything. It reuses an existing control and adds no new design. |
+| A12 | The confirmation is the page `/order/[id]/confirmation` (spec §3), reached by a full page load after a stored order. | **Owner-approved behaviour** (Task 8, revised): the reference survives a refresh or a reopened URL. An in-wizard screen was built first and replaced, because a refresh lost the reference. The reference is looked up on the server; an unknown one is a 404 (design §6.5). |
 
 ## Open questions
 
@@ -481,7 +500,7 @@ None of these may be guessed. Tasks that depend on them are marked blocked in `t
 
 | # | Question | Blocks |
 |---|---|---|
-| Q1 | **Narrowed.** The submit control and the customer-details capture are now settled by the owner's flow (Requirement 12). Still open: the **design and copy of the confirmation page**. | Task 8 |
+| Q1 | **Resolved.** The owner approved the confirmation copy and behaviour (Requirement 9.9). The submit control and the customer-details capture were settled by Requirement 12. | — |
 | Q2 | **Resolved.** Full name, email address and phone number are required; nothing else is collected. | — |
 | Q3 | How orders reach the business (email, WhatsApp, database) and where they are stored in production. A file store doesn't work on Vercel's read-only file system. | Task 10 (production submission) |
 | Q4 | Pants YES with the same swatch as the jacket: charge the pants swatch delta again (current reading, A2) or not? | Confirmation only; the formula is implemented as A2 |
@@ -495,3 +514,5 @@ None of these may be guessed. Tasks that depend on them are marked blocked in `t
 | Q12 | Spam and abuse protection (rate limiting, CAPTCHA) for public submission. | Launch |
 | Q13 | **Resolved.** The phone rule (A8) is approved: 7–15 digits, spaces, hyphens and parentheses allowed, an optional leading "+", no country restriction, stored as typed. | — |
 | Q14 | **Resolved.** The owner approved all copy for the new screens: the title, subtitle, labels, summary caption, button label and button position (Requirements 12.3, 12.8, 12.9), the three field validation messages (12.5) and the two submission failure messages (12.11). Nothing remains open under it. | — |
+| Q15 | The order reference is shown without a label, because none was approved. A bare id may be unclear to the customer. Should a label be added, and what should it say? | Nothing (confirmation works without it) |
+| Q16 | **Resolved.** The confirmation is a page the customer can refresh or reopen (Requirement 9.9). | — |

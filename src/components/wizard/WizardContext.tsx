@@ -53,7 +53,10 @@ export type FabricTarget = FabricStepId;
 //
 // The customer's contact details are held next to the selections, never inside them: they are not
 // part of the suit, so they never reach parseSelections(), calculatePrice() or the production
-// ticket (requirement 12.7). `submittedOrderId` is set once an order has been stored (Task 7.3).
+// ticket (requirement 12.7). `submittedOrderId` is set only when the server has stored the order
+// (the "ok" result of submitOrder). From then on the page is on its way to the order confirmation
+// (/order/<id>/confirmation, a full page load that discards this whole state), so nothing but
+// clearAll() may change the state: the order that was just stored can't be edited or sent again.
 type WizardState = {
   step: WizardStepId;
   selections: WizardSelections;
@@ -82,6 +85,9 @@ type Action =
 export { effectivePantsFabric };
 
 function reducer(state: WizardState, action: Action): WizardState {
+  // After a stored order the state is final: nothing can edit, move or resubmit the order that
+  // was just sent while the page is being replaced by the confirmation.
+  if (state.submittedOrderId !== undefined && action.type !== "clearAll") return state;
   switch (action.type) {
     case "select": {
       const selections: WizardSelections = { ...state.selections, [action.step]: action.option };
@@ -140,6 +146,8 @@ function reducer(state: WizardState, action: Action): WizardState {
       return { ...state, customer: { ...state.customer, [action.field]: action.value } };
     }
     case "markSubmitted":
+      // Kept as they are so the summary stays on screen, disabled, until the confirmation loads;
+      // leaving the page discards them.
       return { ...state, submittedOrderId: action.orderId };
     case "clearAll":
       return { step: wizardSteps[0], selections: {}, customer: emptyCustomer };
@@ -165,7 +173,7 @@ export type WizardContextValue = {
   customer: CustomerDraft;
   /** Stores one typed value as it is; validation is src/lib/customer.ts. */
   setCustomerField: (field: CustomerField, value: string) => void;
-  /** The id of the stored order, once submitted (Task 7.3); cleared by clearAll. */
+  /** The id the server returned for the stored order. Set only after success; cleared by clearAll. */
   submittedOrderId: string | undefined;
   markSubmitted: (orderId: string) => void;
   select: <S extends SelectableStepId>(step: S, option: SelectionIdFor<S>) => void;
