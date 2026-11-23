@@ -80,9 +80,10 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
   order."; labels "FULL NAME", "EMAIL ADDRESS", "PHONE NUMBER"; summary caption "CUSTOMER DETAILS";
   button "SUBMIT ORDER", at the bottom of the final summary after everything the customer reviews.
   **Approved validation messages** (Task 7.2): "ENTER YOUR FULL NAME.", "ENTER A VALID EMAIL
-  ADDRESS.", "ENTER A PHONE NUMBER WITH 7 TO 15 DIGITS.". Still open (Q14): the wording of the
-  submission failure messages (Task 7.3), proposed in that task's report and approved before commit.
-  Don't invent confirmation page design or copy.
+  ADDRESS.", "ENTER A PHONE NUMBER WITH 7 TO 15 DIGITS.". **Approved submission failure messages**
+  (Task 7.3): "YOUR ORDER IS INCOMPLETE. GO BACK AND CHECK EVERY STEP." and "WE COULD NOT SEND YOUR
+  ORDER. PLEASE TRY AGAIN.". Q14 is resolved: no copy for these screens is open. Don't invent
+  confirmation page design or copy.
 
   - [x] 7.1 Server: the phone number and shared customer validation
     - Create `src/lib/customer.ts` (design §1a): move `parseCustomerName` and `parseCustomerEmail`
@@ -125,13 +126,15 @@ and verified (see design.md, "What already exists"). Tasks 1 and 9 recheck them;
       exactly as written, only after a field is left, without moving any input.
     - _Requirements: 1.1, 1.3, 1.4, 1.8, 1.9, 12.2–12.5, 12.7, 12.13_
 
-  - [ ] 7.3 Summary: review block and "SUBMIT ORDER"
+  - [x] 7.3 Summary: review block and "SUBMIT ORDER" (implemented; the owner approved the
+    implementation and the two submission failure messages; commit pending)
     - `SummaryStep.tsx`: a read-only customer-details block (design §6.4); `StepNav` gets an
       optional `nextLabel` (default "NEXT", so other steps don't change); the control submits with
       `useTransition`, sends only the selections and the three details, handles every result and
       stays disabled after success.
     - `summary.config.ts`: `customerDetails` = "CUSTOMER DETAILS" and `submitOrder` = "SUBMIT
-      ORDER" (approved), plus the submission failure message wording once approved (Q14).
+      ORDER" (approved), plus the two approved submission failure messages (`submitFailureCopy`);
+      a rejected customer detail shows the approved validation message of each failed field.
     - The "CUSTOMER DETAILS" block is the last review block, and "SUBMIT ORDER" sits below it at the
       bottom of the summary, in the button row beside BACK.
     - The existing price pill, tiles and blocks don't change.

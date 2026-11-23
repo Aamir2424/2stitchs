@@ -361,8 +361,8 @@ export const customerDetailsStep = {
     autoCapitalize: "words" | "none";
   }[],
   /**
-   * PROPOSED WORDING, NOT YET APPROVED (spec question Q14). Shown under a field after the customer
-   * leaves it with an invalid value. Do not commit these without the owner's approval.
+   * Owner-approved wording (requirement 12.5). Shown under a field after the customer leaves it with
+   * an invalid value, and on the summary if the server rejects a detail.
    */
   errors: {
     name: "ENTER YOUR FULL NAME.",

@@ -250,8 +250,8 @@ Rate limiting is Q12.
 
 The owner's flow: wizard, then **details**, then **review** (the summary), then **SUBMIT ORDER**.
 There is no payment. The screens are built from existing controls and tokens, with no new design
-direction. The deck has no screen for them, so their copy comes from the owner (approved, below);
-only the wording of the submission failure messages is still open (Q14).
+direction. The deck has no screen for them, so their copy comes from the owner. All of it is
+approved (below), including the two submission failure messages (Q14 is resolved).
 
 **Approved copy** (owner, in the design's capitals except the subtitle):
 
@@ -265,9 +265,12 @@ only the wording of the submission failure messages is still open (Q14).
 | Validation message, full name | `ENTER YOUR FULL NAME.` |
 | Validation message, email address | `ENTER A VALID EMAIL ADDRESS.` |
 | Validation message, phone number | `ENTER A PHONE NUMBER WITH 7 TO 15 DIGITS.` |
+| Submission failure, order rejected as incomplete (`invalidOrder`) | `YOUR ORDER IS INCOMPLETE. GO BACK AND CHECK EVERY STEP.` |
+| Submission failure, order not sent (`unavailable`, or the request fails) | `WE COULD NOT SEND YOUR ORDER. PLEASE TRY AGAIN.` |
 
-The three validation messages are approved exactly as written. No field hints, placeholder text or
-other copy is added.
+The validation messages and the two failure messages are approved exactly as written. A rejected
+customer detail (`invalidCustomer`) shows the approved validation message of each failed field. No
+field hints, placeholder text or other copy is added.
 
 **6.1 Wizard state (`WizardContext.tsx`, Task 7.2).** The state becomes
 `{ step, selections, customer: CustomerDraft, submittedOrderId?: string }`. The customer draft is
@@ -325,16 +328,15 @@ with the same props as the other steps (`onNext`, `onBack`, `canGoNext`, `canGoB
 - **Result.**
   - `ok`: `markSubmitted(orderId)`. The control stays disabled so the same order isn't submitted
     twice (requirement 12.12). Nothing else changes on screen yet.
-  - `invalidCustomer`: the failing fields are shown on the details step (BACK) and in a message on
-    the summary.
-  - `invalidOrder`, `unavailable` or a thrown error (network): a message is shown, the selections
-    and details are kept, and the customer can try again.
-
-  The three field validation messages are approved (table above). The **submission failure
-  messages** (for `invalidCustomer` on the summary, and for `invalidOrder`, `unavailable` and a
-  network error) have no approved wording yet (Q14). They will be short, won't mention payment, and
-  are proposed in the Task 7.3 report and approved before they are committed. The failure states
-  themselves (selections and details kept, retry possible) don't depend on the wording.
+  - `invalidCustomer`: the summary shows the approved validation message of each failed field,
+    one line per field, in field order. The customer goes BACK to correct them. Nothing is cleared.
+  - `invalidOrder`: the summary shows `YOUR ORDER IS INCOMPLETE. GO BACK AND CHECK EVERY STEP.`
+  - `unavailable`, or a thrown error (the request itself failed): the summary shows
+    `WE COULD NOT SEND YOUR ORDER. PLEASE TRY AGAIN.`
+  - In every failure the selections and details are kept, the control is enabled again and the
+    customer can try again. The message appears centred under the buttons (`role="alert"`). The
+    wording lives in config: `submitFailureCopy` (`summary.config.ts`) for the two failure
+    messages, and `customerDetailsStep.errors` (`steps.config.ts`) for the field messages.
 
 **6.5 Confirmation page (Task 8, blocked on Q1).** It lives at `app/order/[id]/confirmation/page.tsx`.
 It checks the id with `isOrderId` and shows only an order-received message and the id. It doesn't

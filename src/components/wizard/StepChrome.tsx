@@ -51,12 +51,16 @@ type NavProps = {
   canGoNext: boolean;
   /** False on a step that has its own continue button (SUBMIT on screen 25). Default true. */
   showNext?: boolean;
+  /** The forward pill's label. Default "NEXT"; the summary uses "SUBMIT ORDER". */
+  nextLabel?: string;
+  /** Marks the forward pill busy while its action is running (the summary's submission). */
+  nextBusy?: boolean;
   /** "large" matches SUBMIT on screen 25. Default "standard". */
   size?: keyof typeof pillShapes;
 };
 
 /** Back / Next pills. Not in the design; styled as the design's standard pill (DESIGN.md). */
-export function StepNav({ onBack, onNext, canGoBack, canGoNext, showNext = true, size = "standard" }: NavProps) {
+export function StepNav({ onBack, onNext, canGoBack, canGoNext, showNext = true, nextLabel = "NEXT", nextBusy, size = "standard" }: NavProps) {
   const pillBase = `${pillShapes[size]} ${pillStates}`;
   return (
     <nav aria-label="Wizard steps" className="mt-8 flex flex-wrap justify-center gap-6">
@@ -69,8 +73,14 @@ export function StepNav({ onBack, onNext, canGoBack, canGoNext, showNext = true,
         BACK
       </button>
       {showNext && (
-        <button type="button" onClick={onNext} disabled={!canGoNext} className={`${trackWide} ${pillBase} bg-burgundy text-paper`}>
-          NEXT
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={!canGoNext}
+          aria-busy={nextBusy || undefined}
+          className={`${trackWide} ${pillBase} bg-burgundy text-paper`}
+        >
+          {nextLabel}
         </button>
       )}
     </nav>

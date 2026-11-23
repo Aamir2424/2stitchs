@@ -22,6 +22,21 @@ export const summaryCopy = {
   monogramStyle: "STYLE",
   tailorNote: "NOTE TO THE TAILOR",
   measurements: "MEASUREMENTS",
+  /** Owner-approved (requirement 12.8): the last review block, with the customer's contact details. */
+  customerDetails: "CUSTOMER DETAILS",
+  /** Owner-approved (requirement 12.9): the control at the bottom of the summary. */
+  submitOrder: "SUBMIT ORDER",
+} as const;
+
+/**
+ * Shown under the buttons when sending the order fails (the order and the customer's details are
+ * kept, and the customer can try again). Owner-approved wording, exactly as written (requirement
+ * 12.11; spec question Q14 is resolved). A rejected customer detail has no entry here: it shows the
+ * approved field messages (customerDetailsStep.errors) on the summary.
+ */
+export const submitFailureCopy = {
+  invalidOrder: "YOUR ORDER IS INCOMPLETE. GO BACK AND CHECK EVERY STEP.",
+  unavailable: "WE COULD NOT SEND YOUR ORDER. PLEASE TRY AGAIN.",
 } as const;
 
 /** Admin production ticket (screen 27). No price, VAT or totals appear on it. */

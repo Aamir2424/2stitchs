@@ -1,11 +1,15 @@
 "use client";
 
-import { useId } from "react";
-import { MeasurementsBlock, MonogramBlock, SummaryGrid, summaryGridWidth, TextBlock } from "@/src/components/summary/SummaryGrid";
-import { summaryCopy, summaryLayout as L, vatNote } from "@/src/config/summary.config";
+import { useId, useRef, useState, useTransition } from "react";
+import { submitOrder } from "@/app/design/actions";
+import { MeasurementsBlock, MonogramBlock, SummaryGrid, summaryColumns, summaryGridWidth, TextBlock } from "@/src/components/summary/SummaryGrid";
+import { customerDetailsStep } from "@/src/config/steps.config";
+import { submitFailureCopy, summaryCopy, summaryLayout as L, vatNote } from "@/src/config/summary.config";
 import { monogramFontVariables } from "@/src/fonts/monogram";
+import { parseCustomerDetails, type CustomerDraft, type CustomerField } from "@/src/lib/customer";
 import { StepNav, StepTitle, trackLabel, trackWide } from "./StepChrome";
 import { calculatePrice, formatPrice, PricingError } from "@/src/lib/pricing";
+import { isCompleteSelections } from "@/src/lib/selections";
 import { useWizard, type WizardSelections } from "./WizardContext";
 
 type Props = {
@@ -15,15 +19,58 @@ type Props = {
   focusTitle?: boolean;
 };
 
+/** Why the last submission didn't store an order (the server's result, or a failed request). */
+type Failure = { kind: "invalidOrder" | "unavailable" } | { kind: "invalidCustomer"; fields: CustomerField[] };
+
 /**
  * Screen 26: every choice the customer made, read from WizardContext. Steps that weren't shown
  * (the waistcoat unless 3-Piece, the pants fabric picker after NO) have no tile.
  * The total comes from calculatePrice(), the same function the server uses at submission.
+ *
+ * The last review block shows the customer's details, and "SUBMIT ORDER" (the pill NEXT uses on
+ * other steps) sends the order to the submitOrder server action (requirement 12). Only the
+ * selections and the three details are sent; the server validates them again and calculates the
+ * price itself. On failure nothing is cleared. After success the control stays disabled; the
+ * confirmation page and clearing the wizard are Task 8.
  */
 export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
   const titleId = useId();
-  const { selections, pantsFabric } = useWizard();
+  const { selections, pantsFabric, customer, submittedOrderId, markSubmitted } = useWizard();
   const note = selections.tailorNote?.trim();
+
+  const [pending, startTransition] = useTransition();
+  const [failure, setFailure] = useState<Failure | null>(null);
+  // Set synchronously on the first click, so a second click in the same tick can't send again.
+  const sending = useRef(false);
+
+  const ready = isCompleteSelections(selections) && parseCustomerDetails(customer).ok;
+  const submitted = submittedOrderId !== undefined;
+  const canSubmit = ready && !pending && !submitted;
+
+  function submit() {
+    if (!canSubmit || sending.current) return;
+    sending.current = true;
+    setFailure(null);
+    startTransition(async () => {
+      try {
+        // The selections and the three details only: no price, total or delta is sent.
+        const result = await submitOrder({
+          selections,
+          customer: { name: customer.name, email: customer.email, phone: customer.phone },
+        });
+        if (result.ok) {
+          // Stays "sending" for good: the order is stored, and it must not be sent twice.
+          markSubmitted(result.orderId);
+          return;
+        }
+        setFailure(result.error === "invalidCustomer" ? { kind: "invalidCustomer", fields: result.fields } : { kind: result.error });
+      } catch {
+        // The request itself failed (network): nothing is known to be stored, so allow a retry.
+        setFailure({ kind: "unavailable" });
+      }
+      sending.current = false;
+    });
+  }
 
   return (
     // No side padding: the price block's right edge is measured from the page edge (81px).
@@ -52,11 +99,57 @@ export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
           </TextBlock>
         )}
         <MeasurementsBlock selections={selections} />
+        {/* The last review block (requirement 12.8). Not in SummaryGrid: that is shared with the
+            admin ticket, which must never show contact details. */}
+        <CustomerBlock customer={customer} />
       </div>
 
-      <StepNav onBack={onBack} onNext={() => {}} canGoBack={canGoBack} canGoNext={false} showNext={false} />
+      <StepNav
+        onBack={onBack}
+        onNext={submit}
+        canGoBack={canGoBack && !pending}
+        canGoNext={canSubmit}
+        nextLabel={summaryCopy.submitOrder}
+        nextBusy={pending}
+      />
+      {failure && (
+        <p role="alert" className={`${trackLabel} mt-4 flex max-w-[657px] flex-col items-center px-4 text-center text-caption text-maroon`}>
+          {failureLines(failure).map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </p>
+      )}
     </section>
   );
+}
+
+/** The customer's name, email address and phone number, as they will be stored (trimmed, email lower-cased). */
+function CustomerBlock({ customer }: { customer: CustomerDraft }) {
+  const parsed = parseCustomerDetails(customer);
+  const shown: CustomerDraft = parsed.ok
+    ? parsed.value
+    : { name: customer.name.trim(), email: customer.email.trim(), phone: customer.phone.trim() };
+  return (
+    <TextBlock caption={summaryCopy.customerDetails}>
+      <dl className="grid gap-y-4" style={{ gridTemplateColumns: summaryColumns, columnGap: L.columnGap }}>
+        {customerDetailsStep.fields.map((field) => (
+          <div key={field.id} className="min-w-0">
+            <dt className={`${trackLabel} text-caption text-ink`}>{field.label}</dt>
+            {/* Shown as entered (not uppercased); a long address wraps instead of overflowing. */}
+            <dd className={`${trackLabel} text-label text-ink [overflow-wrap:anywhere]`}>{shown[field.id]}</dd>
+          </div>
+        ))}
+      </dl>
+    </TextBlock>
+  );
+}
+
+/** The message lines for a failed submission: the approved field messages, or the proposed wording. */
+function failureLines(failure: Failure): string[] {
+  if (failure.kind === "invalidCustomer") return failure.fields.map((field) => customerDetailsStep.errors[field]);
+  return [submitFailureCopy[failure.kind]];
 }
 
 /** Bottom of the price block, from the top of the content area. */

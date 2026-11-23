@@ -43,8 +43,8 @@ and the production destination of orders are still open: see Q1 and Q3.
   additions are the customer-details step, a customer-details block on the summary and the submit
   control (Requirement 12). They are built from existing controls and tokens, with no new design
   tokens and no new design direction (steering file). Their copy is approved (Requirement 12.3,
-  12.5, 12.8, 12.9), including the three field validation messages; only the wording of the
-  submission failure messages is still open (Q14).
+  12.5, 12.8, 12.9, 12.11), including the three field validation messages and the two submission
+  failure messages. No copy for these screens is still open (Q14 is resolved).
 - No payment processing, payment fields or payment copy anywhere (Requirement 12.1).
 - No invented confirmation page design or copy (Q1).
 - Prices live only in config and are summed only by `calculatePrice()`.
@@ -431,15 +431,20 @@ send it, so that 2Stitchs knows who I am and how to reach me about my suit.
 10. WHEN the customer clicks it, the client SHALL call the submission action (Requirement 9) with
     only the selections and the three details. It SHALL NOT send any price.
 11. WHEN the server returns:
-    - `invalidCustomer`: the result SHALL say which of the three fields failed, and the step or the
-      summary SHALL show it so the customer can correct it;
-    - `invalidOrder` or `unavailable`: the selections and details SHALL be kept and the customer can
-      try again.
+    - `invalidCustomer`: the result SHALL say which of the three fields failed, and the summary
+      SHALL show the approved validation message (12.5) of each failed field, so the customer can
+      go BACK and correct it;
+    - `invalidOrder` or `unavailable`, or a request that fails (for example, no network): the
+      selections and details SHALL be kept and the customer can try again.
 
-    The field validation messages are approved (12.5). The wording of the **submission failure
-    messages** (the message on the summary for `invalidCustomer`, and for `invalidOrder`,
-    `unavailable` or a network error) isn't supplied yet (Q14). It SHALL NOT mention payment, and
-    it is proposed in the Task 7.3 report and approved before it is committed.
+    The messages for these results are owner-approved, exactly as written, and shown in the
+    design's capitals under the buttons. None mentions payment:
+
+    | Result | Approved message |
+    |---|---|
+    | `invalidCustomer` | the approved validation message (12.5) of each failed field |
+    | `invalidOrder` | "YOUR ORDER IS INCOMPLETE. GO BACK AND CHECK EVERY STEP." |
+    | `unavailable`, or the request itself fails (no network) | "WE COULD NOT SEND YOUR ORDER. PLEASE TRY AGAIN." |
 12. WHEN the order is stored, the submit control SHALL stay disabled, so the same order can't be
     submitted twice. Showing the confirmation and clearing the wizard belong to Requirement 9.9 and
     are blocked (Q1). Until they exist, no new customer-visible text is added after submission, so
@@ -489,4 +494,4 @@ None of these may be guessed. Tasks that depend on them are marked blocked in `t
 | Q11 | A pants fabric from a pricier family adds no base price (for example, Polyester Blend jacket with Linen pants totals from 699). The spec states this rule; please confirm it is intended. | Confirmation only |
 | Q12 | Spam and abuse protection (rate limiting, CAPTCHA) for public submission. | Launch |
 | Q13 | **Resolved.** The phone rule (A8) is approved: 7–15 digits, spaces, hyphens and parentheses allowed, an optional leading "+", no country restriction, stored as typed. | — |
-| Q14 | **Narrowed.** Approved: the title, subtitle, labels, summary caption, button label and button position (Requirements 12.3, 12.8, 12.9) and the three field validation messages (12.5). Still open: the wording of the submission failure messages on the summary, which the owner hasn't supplied. | Task 7.3: proposed in its report, approved before commit |
+| Q14 | **Resolved.** The owner approved all copy for the new screens: the title, subtitle, labels, summary caption, button label and button position (Requirements 12.3, 12.8, 12.9), the three field validation messages (12.5) and the two submission failure messages (12.11). Nothing remains open under it. | — |
