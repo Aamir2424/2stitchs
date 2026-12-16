@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { getAsset } from "@/src/config/assets";
 import { PillLink, SectionHeading } from "@/src/components/site/PageParts";
+import { phoneBody } from "@/src/components/wizard/tracking";
 import { ourStory } from "@/src/content/pages";
 
 export const metadata: Metadata = { title: "Our story | 2Stitchs" };
@@ -15,10 +16,10 @@ export default function OurStoryPage() {
   const logo = getAsset("brand.logo");
 
   return (
-    <section className="flex flex-col items-center px-4 pt-[39.3px] pb-16">
+    <section className="flex flex-col items-center px-4 pt-[39.3px] pb-16 max-md:pt-6">
       <SectionHeading as="h1">{ourStory.title}</SectionHeading>
 
-      <div className="relative mt-[28px] w-full max-w-[720px] overflow-hidden" style={{ aspectRatio: "1440 / 809" }}>
+      <div className="relative mt-[28px] max-md:mt-6 w-full max-w-[720px] overflow-hidden" style={{ aspectRatio: "1440 / 809" }}>
         <Image src={texture.src} alt="" fill sizes="720px" className="object-cover" />
         <Image
           src={logo.src}
@@ -31,7 +32,7 @@ export default function OurStoryPage() {
 
       <div className="mt-8 w-full max-w-[720px]">
         {ourStory.paragraphs.map((p) => (
-          <p key={p} className="text-center text-lead text-ink">
+          <p key={p} className={`text-center text-lead text-ink ${phoneBody}`}>
             {p}
           </p>
         ))}

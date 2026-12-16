@@ -202,9 +202,36 @@ viewports taller than about 1200px at 1440 wide.
 ## Responsive behaviour
 
 **Not measurable from the design.** All 41 screenshots are desktop at 1440px width; there are no
-tablet or phone references. The tokens above are the 1440px values. No responsive type steps or
-breakpoints were invented. Prompt 18 (mobile) needs either mobile designs or your approval of a
-proposed scaling before any are added.
+tablet or phone references. The tokens above are the 1440px values.
+
+### Phones
+
+Below 768px (Tailwind's `max-md:`) every page follows the owner's phone rules instead of the
+1440px measurements. Colours, photos, wording and the type family are unchanged; 768px and wider
+render exactly as before (checked pixel by pixel at 1440px). The classes live in
+`src/components/wizard/tracking.ts`.
+
+| Element | Phone value |
+| --- | --- |
+| Side margins | 16px |
+| Header | 72px: logo and a Menu button that opens the navigation |
+| Page and step titles | 22px bold, tracking 0.2em |
+| Subheadings (measurement names, summary blocks) | 20px bold, tracking 0.2em |
+| Running text | 16px regular |
+| Text typed into a field | 16px |
+| Buttons | full width, 48px high, 14px text |
+| Small labels, captions, prices | 12px, never smaller |
+
+Layouts on a phone: option tiles and fabric families two to a row; the fabric picker slides to
+the chosen family's 10 swatches (2 × 5); the monogram step stacks title and input, the four
+styles (2 × 2), then the lining photo; measurement screens put the heading and instructions
+above the video and a full-width SAVE under the input; the summary and the admin ticket show
+their tiles two to a row (SUIT DESIGN spans two rows), with the price block under the tiles.
+Interaction is by tap, with no hover; transitions are 300ms or shorter and are switched off when
+the system asks for reduced motion. Next's built-in 404 page is left as it is.
+
+Tablets (768px up to the 1440px layout) have no layout of their own yet; the summary needs
+about 1177px and scrolls sideways at 768px.
 
 ## Monogram fonts
 

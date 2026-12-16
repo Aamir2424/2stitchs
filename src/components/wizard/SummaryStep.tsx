@@ -2,12 +2,13 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import { submitOrder } from "@/app/design/actions";
-import { MeasurementsBlock, MonogramBlock, SummaryGrid, summaryColumns, summaryGridWidth, TextBlock } from "@/src/components/summary/SummaryGrid";
+import { MeasurementsBlock, MonogramBlock, phoneValue, SummaryGrid, summaryColumns, summaryGridWidth, TextBlock } from "@/src/components/summary/SummaryGrid";
 import { customerDetailsStep } from "@/src/config/steps.config";
 import { submitFailureCopy, summaryCopy, summaryLayout as L, vatNote } from "@/src/config/summary.config";
 import { monogramFontVariables } from "@/src/fonts/monogram";
 import { parseCustomerDetails, type CustomerDraft, type CustomerField } from "@/src/lib/customer";
 import { StepNav, StepTitle, trackLabel, trackWide } from "./StepChrome";
+import { phoneBody, phoneLabel } from "./tracking";
 import { calculatePrice, formatPrice, PricingError } from "@/src/lib/pricing";
 import { orderConfirmationPath } from "@/src/lib/order-paths";
 import { isCompleteSelections } from "@/src/lib/selections";
@@ -34,6 +35,9 @@ type Failure = { kind: "invalidOrder" | "unavailable" } | { kind: "invalidCustom
  * price itself. On failure nothing is cleared and nothing navigates. On success the server's order
  * id is recorded (which freezes this wizard) and the page is replaced by the order confirmation,
  * /order/<id>/confirmation (Task 8).
+ *
+ * Below 768px the tiles are two to a row (SummaryGrid), the price block follows them at full width,
+ * and the review blocks below stack in one column.
  */
 export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
   const titleId = useId();
@@ -81,14 +85,14 @@ export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
 
   return (
     // No side padding: the price block's right edge is measured from the page edge (81px).
-    <section className={`${monogramFontVariables} flex flex-col items-center pb-10`}>
-      <div style={{ marginTop: L.titleTop }}>
+    <section className={`${monogramFontVariables} flex flex-col items-center pb-10 max-md:px-4`}>
+      <div className="max-md:mt-6!" style={{ marginTop: L.titleTop }}>
         <StepTitle id={titleId} autoFocus={focusTitle}>
           {summaryCopy.title}
         </StepTitle>
       </div>
 
-      <div className="relative w-full max-w-[1440px]" style={{ minHeight: priceBottom() - L.titleTop - L.titleBoxHeight }}>
+      <div className="relative w-full max-w-[1440px] max-md:min-h-0!" style={{ minHeight: priceBottom() - L.titleTop - L.titleBoxHeight }}>
         <SummaryGrid
           selections={selections}
           pantsFabric={pantsFabric}
@@ -98,11 +102,11 @@ export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
         <PriceBlock total={totalText(selections)} />
       </div>
 
-      <div className="mx-auto flex flex-col" style={{ width: summaryGridWidth, maxWidth: "100%", marginTop: L.detailsTop, gap: 32 }}>
+      <div className="mx-auto flex flex-col max-md:w-full!" style={{ width: summaryGridWidth, maxWidth: "100%", marginTop: L.detailsTop, gap: 32 }}>
         <MonogramBlock selections={selections} />
         {note && (
           <TextBlock caption={summaryCopy.tailorNote}>
-            <p className="whitespace-pre-line text-button text-burgundy uppercase">{note}</p>
+            <p className={`whitespace-pre-line text-button text-burgundy uppercase ${phoneBody}`}>{note}</p>
           </TextBlock>
         )}
         <MeasurementsBlock selections={selections} />
@@ -120,7 +124,7 @@ export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
         nextBusy={pending}
       />
       {failure && (
-        <p role="alert" className={`${trackLabel} mt-4 flex max-w-[657px] flex-col items-center px-4 text-center text-caption text-maroon`}>
+        <p role="alert" className={`${trackLabel} mt-4 flex max-w-[657px] flex-col items-center px-4 text-center text-caption text-maroon ${phoneLabel}`}>
           {failureLines(failure).map((line) => (
             <span key={line} className="block">
               {line}
@@ -140,12 +144,12 @@ function CustomerBlock({ customer }: { customer: CustomerDraft }) {
     : { name: customer.name.trim(), email: customer.email.trim(), phone: customer.phone.trim() };
   return (
     <TextBlock caption={summaryCopy.customerDetails}>
-      <dl className="grid gap-y-4" style={{ gridTemplateColumns: summaryColumns, columnGap: L.columnGap }}>
+      <dl className="grid gap-y-4 max-md:grid-cols-1!" style={{ gridTemplateColumns: summaryColumns, columnGap: L.columnGap }}>
         {customerDetailsStep.fields.map((field) => (
           <div key={field.id} className="min-w-0">
-            <dt className={`${trackLabel} text-caption text-ink`}>{field.label}</dt>
+            <dt className={`${trackLabel} text-caption text-ink ${phoneLabel}`}>{field.label}</dt>
             {/* Shown as entered (not uppercased); a long address wraps instead of overflowing. */}
-            <dd className={`${trackLabel} text-label text-ink [overflow-wrap:anywhere]`}>{shown[field.id]}</dd>
+            <dd className={`${trackLabel} text-label text-ink [overflow-wrap:anywhere] ${phoneValue}`}>{shown[field.id]}</dd>
           </div>
         ))}
       </dl>
@@ -182,23 +186,24 @@ function PriceBlock({ total }: { total: string }) {
   const P = L.price;
   return (
     <div
-      className="absolute right-gutter flex w-cta flex-col items-center"
+      // Phones: in the flow under the tiles, full width.
+      className="absolute right-gutter flex w-cta flex-col items-center max-md:static max-md:mt-8 max-md:w-full"
       style={{ top: P.top - L.titleTop - L.titleBoxHeight }}
     >
-      <p className={`${trackLabel} text-center text-caption text-ink`}>{summaryCopy.totalPrice}</p>
+      <p className={`${trackLabel} text-center text-caption text-ink ${phoneLabel}`}>{summaryCopy.totalPrice}</p>
       <div
-        className="relative flex h-control w-cta items-center justify-center rounded-control bg-burgundy text-paper"
+        className="relative flex h-control w-cta items-center justify-center rounded-control bg-burgundy text-paper max-md:mt-2! max-md:h-12 max-md:w-full"
         style={{ marginTop: P.pillTop }}
       >
-        <span className={`${trackWide} text-button`}>{total}</span>
+        <span className={`${trackWide} text-button max-md:pl-[0.15em] max-md:text-[16px] max-md:tracking-[0.15em]`}>{total}</span>
         <span
-          className={`${trackLabel} absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-fine whitespace-nowrap`}
+          className={`${trackLabel} absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-fine whitespace-nowrap ${phoneLabel} max-md:tracking-[0.1em]`}
           style={{ left: `calc(100% - ${P.excVatRight}px)` }}
         >
           {summaryCopy.excVat}
         </span>
       </div>
-      <p className={`${trackLabel} text-center text-fine whitespace-nowrap text-ink`} style={{ marginTop: P.noteTop }}>
+      <p className={`${trackLabel} text-center text-fine whitespace-nowrap text-ink ${phoneLabel} max-md:mt-2! max-md:whitespace-normal`} style={{ marginTop: P.noteTop }}>
         {vatNote}
       </p>
     </div>

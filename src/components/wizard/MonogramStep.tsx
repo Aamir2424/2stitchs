@@ -4,6 +4,7 @@ import { useId } from "react";
 import { formatPriceDelta, monogramStep, monogramStyles } from "@/src/config/steps.config";
 import { monogramFontVariables } from "@/src/fonts/monogram";
 import { DeckPhoto, StepNav, StepTitle, trackLabel, trackWide } from "./StepChrome";
+import { phoneLabel, phoneStepTop } from "./tracking";
 
 type Props = {
   text: string;
@@ -22,6 +23,7 @@ type Props = {
  * Screen 24: the jacket-lining photo, the monogram input and the four style choices.
  * The photo already shows a sample name ("AAMIR") on the lining; the customer's own text
  * appears only in the input beside it, never over the photo.
+ * Below 768px the row stacks: title and input first, then the styles two by two, then the photo.
  */
 export default function MonogramStep({ text, style, onTextChange, onSelectStyle, onNext, onBack, canGoNext, canGoBack, focusTitle }: Props) {
   const titleId = useId();
@@ -33,25 +35,25 @@ export default function MonogramStep({ text, style, onTextChange, onSelectStyle,
 
   return (
     // monogramFontVariables declares the font variables the "ABC" samples use (font-monogram-*).
-    <section className={`${monogramFontVariables} flex flex-col items-center px-4 pb-10`}>
+    <section className={`${monogramFontVariables} flex flex-col items-center px-4 pb-10 ${phoneStepTop}`}>
       <div
-        className="flex flex-wrap items-start justify-center"
+        className="flex flex-wrap items-start justify-center max-md:w-full max-md:flex-col max-md:items-stretch max-md:gap-8! max-md:pr-0!"
         // The deck's row starts 42.2px from the left and ends 81px from the right; padding the
         // right side by the difference puts the centred row at those positions.
         style={{ paddingRight: L.stylesRight - L.photoLeft, rowGap: 32 }}
       >
         <div
-          className="relative shrink-0 overflow-hidden"
+          className="relative shrink-0 overflow-hidden max-md:order-3 max-md:m-0! max-md:w-full!"
           style={{ width: L.photoWidth, maxWidth: "100%", aspectRatio: `${L.photoWidth} / ${L.photoHeight}`, marginTop: L.photoTop, marginRight: L.photoGap }}
         >
           <DeckPhoto image={monogramStep.image} width={L.photoWidth} />
         </div>
 
-        <div className="flex flex-col items-center" style={{ width: L.columnWidth, maxWidth: "100%", marginTop: L.titleTop }}>
+        <div className="flex flex-col items-center max-md:order-1 max-md:m-0! max-md:w-full!" style={{ width: L.columnWidth, maxWidth: "100%", marginTop: L.titleTop }}>
           <StepTitle id={titleId} autoFocus={focusTitle}>
             {monogramStep.title}
           </StepTitle>
-          <p id={hintId} className={`${trackLabel} text-center text-option text-ink`} style={{ marginTop: L.hintTop }}>
+          <p id={hintId} className={`${trackLabel} text-center text-option text-ink ${phoneLabel} max-md:mt-4!`} style={{ marginTop: L.hintTop }}>
             {monogramStep.hint}
           </p>
           <input
@@ -67,24 +69,31 @@ export default function MonogramStep({ text, style, onTextChange, onSelectStyle,
             spellCheck={false}
             className={
               `${trackWide} block w-full rounded-full bg-burgundy text-center text-input-display text-paper caret-paper ` +
-              "outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4"
+              "outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 " +
+              // Phones: less tracking, so ten letters fit a 360px screen.
+              "max-md:mt-2! max-md:pl-[0.3em] max-md:tracking-[0.3em]"
             }
             style={{ height: L.inputHeight, marginTop: L.inputTop }}
           />
-          <p id={priceId} className={`${trackLabel} text-center text-option text-ink`} style={{ marginTop: L.priceTop }}>
+          <p id={priceId} className={`${trackLabel} text-center text-option text-ink ${phoneLabel} max-md:mt-2!`} style={{ marginTop: L.priceTop }}>
             {formatPriceDelta(monogramStep.priceDelta)}
           </p>
         </div>
 
-        <div className="shrink-0" style={{ marginTop: L.stylesTop, marginLeft: L.stylesGap }}>
+        <div className="shrink-0 max-md:order-2 max-md:m-0!" style={{ marginTop: L.stylesTop, marginLeft: L.stylesGap }}>
           <span id={stylesLabelId} className="sr-only">
             MONOGRAM STYLE
           </span>
-          <div role="radiogroup" aria-labelledby={stylesLabelId} className="flex flex-col" style={{ gap: L.rowGap }}>
+          <div
+            role="radiogroup"
+            aria-labelledby={stylesLabelId}
+            className="flex flex-col max-md:grid max-md:grid-cols-2 max-md:gap-x-3! max-md:gap-y-2!"
+            style={{ gap: L.rowGap }}
+          >
             {monogramStyles.map((s, i) => {
               const checked = style === s.id;
               return (
-                <label key={s.id} className="flex cursor-pointer items-center" style={{ gap: L.sampleGap }}>
+                <label key={s.id} className="flex cursor-pointer items-center max-md:min-h-12 max-md:justify-center max-md:gap-4!" style={{ gap: L.sampleGap }}>
                   <input
                     type="radio"
                     name={groupName}

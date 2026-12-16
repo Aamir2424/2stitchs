@@ -7,10 +7,18 @@ import type { DeckCrop } from "@/src/config/steps.config";
 
 // Shared pieces of every wizard step: title, Back/Next, and deck-cropped photos.
 
-import { trackLabel, trackWide } from "./tracking";
+import { phoneHeading, phonePill, trackLabel, trackWide } from "./tracking";
 export { trackLabel, trackWide };
 
-type TitleProps = { id: string; children: string; /** Move focus here when the step appears. */ autoFocus?: boolean };
+type TitleProps = {
+  id: string;
+  children: string;
+  /** Move focus here when the step appears. */
+  autoFocus?: boolean;
+};
+
+/** Below 768px the Back/Next pills stack, full width (tracking.ts, phone layout). */
+const phoneNav = "max-md:mt-6 max-md:w-full max-md:flex-col max-md:gap-3";
 
 /** Step heading (text-heading, maroon). Focusable so screen readers announce a new step. */
 export function StepTitle({ id, children, autoFocus }: TitleProps) {
@@ -25,7 +33,7 @@ export function StepTitle({ id, children, autoFocus }: TitleProps) {
       tabIndex={-1}
       // translate-y: the deck sets title text 10.5px lower inside its 47px text box
       // (measured on screens 14-16); translating keeps the content below where it is.
-      className={`${trackWide} translate-y-[10.5px] text-center text-heading text-maroon uppercase outline-none`}
+      className={`${trackWide} translate-y-[10.5px] text-center text-heading text-maroon uppercase outline-none ${phoneHeading}`}
     >
       {children}
     </h1>
@@ -57,13 +65,15 @@ type NavProps = {
   nextBusy?: boolean;
   /** "large" matches SUBMIT on screen 25. Default "standard". */
   size?: keyof typeof pillShapes;
+  /** Extra classes for the row (the tailor-note step lines it up under SUBMIT). */
+  className?: string;
 };
 
 /** Back / Next pills. Not in the design; styled as the design's standard pill (DESIGN.md). */
-export function StepNav({ onBack, onNext, canGoBack, canGoNext, showNext = true, nextLabel = "NEXT", nextBusy, size = "standard" }: NavProps) {
-  const pillBase = `${pillShapes[size]} ${pillStates}`;
+export function StepNav({ onBack, onNext, canGoBack, canGoNext, showNext = true, nextLabel = "NEXT", nextBusy, size = "standard", className = "" }: NavProps) {
+  const pillBase = `${pillShapes[size]} ${pillStates} ${phonePill}`;
   return (
-    <nav aria-label="Wizard steps" className="mt-8 flex flex-wrap justify-center gap-6">
+    <nav aria-label="Wizard steps" className={`mt-8 flex flex-wrap justify-center gap-6 ${phoneNav} ${className}`}>
       <button
         type="button"
         onClick={onBack}

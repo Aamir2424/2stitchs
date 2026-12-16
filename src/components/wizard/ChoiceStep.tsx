@@ -3,6 +3,7 @@
 import { useId } from "react";
 import type { ChoiceStepConfig } from "@/src/config/steps.config";
 import { StepNav, StepTitle, trackWide } from "./StepChrome";
+import { phoneStepTop } from "./tracking";
 
 type Props = {
   config: ChoiceStepConfig;
@@ -26,7 +27,7 @@ export default function ChoiceStep({ config, selected, onSelect, onNext, onBack,
   const { layout } = config;
 
   return (
-    <section className="flex flex-col items-center px-4 pb-10" style={{ paddingTop: layout.titleTop }}>
+    <section className={`flex flex-col items-center px-4 pb-10 ${phoneStepTop}`} style={{ paddingTop: layout.titleTop }}>
       <StepTitle id={titleId} autoFocus={focusTitle}>
         {config.title}
       </StepTitle>
@@ -34,13 +35,14 @@ export default function ChoiceStep({ config, selected, onSelect, onNext, onBack,
       <div
         role="radiogroup"
         aria-labelledby={titleId}
-        className="flex flex-wrap justify-center"
+        // Phones: the pills stack, full width.
+        className="flex flex-wrap justify-center max-md:w-full max-md:flex-col max-md:gap-3!"
         style={{ marginTop: layout.pillsTop, gap: layout.gap }}
       >
         {config.options.map((option, i) => {
           const checked = selected === option.id;
           return (
-            <label key={option.id} className="cursor-pointer" style={{ width: layout.pillWidth, maxWidth: "100%" }}>
+            <label key={option.id} className="cursor-pointer max-md:w-full!" style={{ width: layout.pillWidth, maxWidth: "100%" }}>
               <input
                 type="radio"
                 name={groupName}
@@ -54,6 +56,7 @@ export default function ChoiceStep({ config, selected, onSelect, onNext, onBack,
               <span
                 className={
                   `${trackWide} flex w-full items-center justify-center rounded-full bg-burgundy text-button text-paper uppercase ` +
+                  "max-md:pl-[0.2em] max-md:text-[14px] max-md:tracking-[0.2em] " +
                   "transition-[opacity,outline-color] hover:opacity-90 " +
                   // Selected and focus states match the photo tiles (OptionStep).
                   "outline-3 outline-offset-[5px] outline-transparent peer-checked:outline-burgundy " +

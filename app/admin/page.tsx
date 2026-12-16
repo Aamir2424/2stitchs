@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SummaryGrid, summaryGridWidth } from "@/src/components/summary/SummaryGrid";
 import { StepTitle } from "@/src/components/wizard/StepChrome";
-import { trackLabel, trackWide } from "@/src/components/wizard/tracking";
+import { phoneHeading, phoneLabel, phonePill, trackLabel, trackWide } from "@/src/components/wizard/tracking";
 import { summaryLayout as L, ticketCopy, ticketLayout } from "@/src/config/summary.config";
 import { effectivePantsFabric } from "@/src/lib/selections";
 import { hasAdminSession, isAdminConfigured } from "@/src/server/admin-auth";
@@ -64,15 +64,15 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
   return (
     <Panel title="SUBMITTED ORDERS">
       {result.data.length === 0 ? (
-        <p className={`${trackLabel} text-caption text-ink`}>NO SUBMITTED ORDERS.</p>
+        <p className={`${trackLabel} text-caption text-ink ${phoneLabel}`}>NO SUBMITTED ORDERS.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 max-md:w-full max-md:gap-0">
           {result.data.map((o) => (
             <li key={o.id}>
               <Link
                 href={`/admin?order=${encodeURIComponent(o.id)}`}
                 prefetch={false}
-                className={`${trackLabel} text-caption text-ink underline underline-offset-4 hover:text-burgundy`}
+                className={`${trackLabel} text-caption text-ink underline underline-offset-4 hover:text-burgundy ${phoneLabel} max-md:flex max-md:min-h-12 max-md:items-center max-md:justify-center max-md:text-center`}
               >
                 {o.customerName.toUpperCase()} — {new Date(o.submittedAt).toISOString().slice(0, 10)}
               </Link>
@@ -91,8 +91,8 @@ function ProductionTicket({ order }: { order: ProductionOrder }) {
   const note = selections.tailorNote?.trim();
   const width = { width: summaryGridWidth, maxWidth: "100%", transform: `translateX(${L.gridOffsetX}px)` };
   return (
-    <section className="flex flex-col items-center pb-10">
-      <div style={{ marginTop: L.titleTop }}>
+    <section className="flex flex-col items-center pb-10 max-md:px-4">
+      <div className="max-md:mt-6!" style={{ marginTop: L.titleTop }}>
         <StepTitle id="ticket-title">{order.customerName}</StepTitle>
       </div>
       <SummaryGrid
@@ -101,7 +101,10 @@ function ProductionTicket({ order }: { order: ProductionOrder }) {
         variant="ticket"
         marginTop={L.gridTop - (L.titleTop + L.titleBoxHeight)}
       />
-      <p className={`${trackLabel} mx-auto text-caption whitespace-pre-line text-ink uppercase`} style={{ ...width, marginTop: ticketLayout.notesTop }}>
+      <p
+        className={`${trackLabel} mx-auto text-caption whitespace-pre-line text-ink uppercase ${phoneLabel} max-md:mt-8! max-md:w-full! max-md:[transform:none]!`}
+        style={{ ...width, marginTop: ticketLayout.notesTop }}
+      >
         {ticketCopy.notes}: {note || ticketCopy.noNotes}
       </p>
       <AdminLinks />
@@ -112,20 +115,20 @@ function ProductionTicket({ order }: { order: ProductionOrder }) {
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col items-center gap-8 px-4 pt-10 pb-10">
-      <h1 className={`${trackWide} text-center text-heading text-maroon`}>{title}</h1>
+      <h1 className={`${trackWide} text-center text-heading text-maroon ${phoneHeading}`}>{title}</h1>
       {children}
     </section>
   );
 }
 
 function Message({ children }: { children: React.ReactNode }) {
-  return <p className={`${trackLabel} px-4 py-16 text-center text-caption text-ink`}>{children}</p>;
+  return <p className={`${trackLabel} px-4 py-16 text-center text-caption text-ink ${phoneLabel}`}>{children}</p>;
 }
 
 function StoreNotConfigured() {
   return (
     <Panel title="NO ORDER STORE">
-      <p className={`${trackLabel} max-w-[40rem] text-center text-caption text-ink`}>
+      <p className={`${trackLabel} max-w-[40rem] text-center text-caption text-ink ${phoneLabel}`}>
         ORDERS CANNOT BE SHOWN YET: NO ORDER STORE IS CONFIGURED ON THE SERVER.
       </p>
       <LogoutButton />
@@ -135,8 +138,12 @@ function StoreNotConfigured() {
 
 function AdminLinks() {
   return (
-    <nav aria-label="Admin" className="mt-10 flex flex-col items-center gap-4">
-      <Link href="/admin" prefetch={false} className={`${trackLabel} text-caption text-ink underline underline-offset-4`}>
+    <nav aria-label="Admin" className="mt-10 flex flex-col items-center gap-4 max-md:w-full">
+      <Link
+        href="/admin"
+        prefetch={false}
+        className={`${trackLabel} text-caption text-ink underline underline-offset-4 ${phoneLabel} max-md:flex max-md:min-h-12 max-md:items-center`}
+      >
         ALL ORDERS
       </Link>
       <LogoutButton />
@@ -146,10 +153,10 @@ function AdminLinks() {
 
 function LogoutButton() {
   return (
-    <form action={logout}>
+    <form action={logout} className="max-md:w-full">
       <button
         type="submit"
-        className={`${trackWide} h-control w-cta rounded-control bg-burgundy text-button text-paper hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink`}
+        className={`${trackWide} h-control w-cta rounded-control bg-burgundy text-button text-paper hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${phonePill}`}
       >
         LOG OUT
       </button>

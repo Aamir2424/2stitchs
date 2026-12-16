@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import type { WizardSelections, FabricSelection } from "@/src/components/wizard/WizardContext";
 import { DeckPhoto } from "@/src/components/wizard/StepChrome";
-import { trackLabel, trackWide } from "@/src/components/wizard/tracking";
+import { phoneLabel, phoneSubheading, trackLabel, trackWide } from "@/src/components/wizard/tracking";
 import type { AssetKey } from "@/src/config/assets";
 import { getFamily } from "@/src/config/fabrics.config";
 import { measurementFields, type MeasurementFieldId } from "@/src/config/measurements.config";
@@ -24,6 +24,16 @@ import {
 /** Grid columns at 1440px (deck slides 26 and 27): fabrics, suit design, then three detail columns. */
 export const summaryColumns = `${L.tileWidth}px ${L.suitDesignWidth}px ${L.tileWidth}px ${L.tileWidth}px ${L.tileWidth}px`;
 export const summaryGridWidth = 4 * L.tileWidth + L.suitDesignWidth + 4 * L.columnGap;
+
+/**
+ * Below 768px (phones) the five columns become two: the column wrappers dissolve (display:
+ * contents) so every tile is a grid cell, and the tall SUIT DESIGN tile spans two rows. The deck's
+ * 2.95px offset is dropped, since it would push a full-width grid past the screen edge.
+ */
+/** A value under its caption on phones (measurements, customer details): 14px. */
+export const phoneValue = "max-md:pl-[0.1em] max-md:text-[14px] max-md:leading-[1.4] max-md:tracking-[0.1em]";
+
+const phoneGrid = "max-md:w-full! max-md:[transform:none]! max-md:grid-cols-2! max-md:gap-x-3! max-md:gap-y-6";
 
 type GridProps = {
   selections: WizardSelections;
@@ -58,8 +68,11 @@ export function SummaryGrid({ selections, pantsFabric, variant, marginTop }: Gri
 
   return (
     <>
-      <div className="mx-auto grid" style={{ ...gridStyle, gridTemplateColumns: summaryColumns, columnGap: L.columnGap, marginTop }}>
-        <div className="flex flex-col" style={{ gap: L.rowGap }}>
+      <div
+        className={`mx-auto grid ${phoneGrid} max-md:mt-6!`}
+        style={{ ...gridStyle, gridTemplateColumns: summaryColumns, columnGap: L.columnGap, marginTop }}
+      >
+        <div className="flex flex-col max-md:contents" style={{ gap: L.rowGap }}>
           {selections.fabric && <FabricTile caption={jacketCaption} fabric={selections.fabric} variant={variant} />}
           {pantsFabric && (
             <FabricTile caption={summaryCopy.pantsFabric} fabric={pantsFabric} variant={variant} sameAsJacket={reusesJacketFabric} />
@@ -74,6 +87,7 @@ export function SummaryGrid({ selections, pantsFabric, variant, marginTop }: Gri
             width={L.suitDesignWidth}
             height={2 * L.tileHeight + L.rowGap + 13.16 + L.captionGap}
             below={suitCaption}
+            className="max-md:row-span-2"
           />
         )}
 
@@ -84,7 +98,7 @@ export function SummaryGrid({ selections, pantsFabric, variant, marginTop }: Gri
             ["waistband", "cuff"],
           ] as const
         ).map((pair) => (
-          <div key={pair[0]} className="flex flex-col" style={{ gap: L.rowGap }}>
+          <div key={pair[0]} className="flex flex-col max-md:contents" style={{ gap: L.rowGap }}>
             {pair.map((row) => {
               const tile = detail(row);
               return tile && <DetailTile key={row} tile={tile} />;
@@ -95,7 +109,7 @@ export function SummaryGrid({ selections, pantsFabric, variant, marginTop }: Gri
 
       {waistcoat && (
         // 3-Piece only. The design has no waistcoat tile; it goes under the fabrics column.
-        <div className="mx-auto" style={{ ...gridStyle, marginTop: L.rowGap }}>
+        <div className={`mx-auto max-md:grid ${phoneGrid} max-md:mt-6!`} style={{ ...gridStyle, marginTop: L.rowGap }}>
           <DetailTile tile={waistcoat} />
         </div>
       )}
@@ -111,7 +125,7 @@ export function MonogramBlock({ selections }: { selections: WizardSelections }) 
     <TextBlock caption={summaryCopy.monogram}>
       <p className={`${style?.sampleClass ?? ""} text-monogram-sample text-ink`}>{selections.monogramText}</p>
       {style && (
-        <p className={`${trackLabel} mt-1 text-caption text-ink`}>
+        <p className={`${trackLabel} mt-1 text-caption text-ink ${phoneLabel}`}>
           {summaryCopy.monogramStyle}: {style.label} ({style.font.toUpperCase()})
         </p>
       )}
@@ -123,14 +137,14 @@ export function MonogramBlock({ selections }: { selections: WizardSelections }) 
 export function MeasurementsBlock({ selections }: { selections: WizardSelections }) {
   return (
     <TextBlock caption={summaryCopy.measurements}>
-      <dl className="grid gap-y-4" style={{ gridTemplateColumns: summaryColumns, columnGap: L.columnGap }}>
+      <dl className="grid gap-y-4 max-md:grid-cols-2! max-md:gap-x-3!" style={{ gridTemplateColumns: summaryColumns, columnGap: L.columnGap }}>
         {(Object.keys(measurementFields) as MeasurementFieldId[]).map((field) => {
           const value = selections.measurements?.[field];
           if (value === undefined) return null;
           return (
             <div key={field}>
-              <dt className={`${trackLabel} text-caption text-ink`}>{measurementFields[field].label}</dt>
-              <dd className={`${trackLabel} text-label text-ink`}>
+              <dt className={`${trackLabel} text-caption text-ink ${phoneLabel}`}>{measurementFields[field].label}</dt>
+              <dd className={`${trackLabel} text-label text-ink ${phoneValue}`}>
                 {value} {measurementFields[field].unit.toUpperCase()}
               </dd>
             </div>
@@ -145,7 +159,7 @@ export function MeasurementsBlock({ selections }: { selections: WizardSelections
 export function TextBlock({ caption, children }: { caption: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className={`${trackWide} text-subheading text-maroon`}>{caption}</h2>
+      <h2 className={`${trackWide} text-subheading text-maroon ${phoneSubheading}`}>{caption}</h2>
       <div className="mt-2">{children}</div>
     </section>
   );
@@ -153,7 +167,14 @@ export function TextBlock({ caption, children }: { caption: string; children: Re
 
 function Caption({ children }: { children: ReactNode }) {
   // One line, centred, even when wider than the tile (the deck widens the PANTS FABRIC box).
-  return <figcaption className={`${trackLabel} text-center text-caption whitespace-nowrap text-ink`}>{children}</figcaption>;
+  // Phones: wraps inside the half-width tile; two lines are kept free so the photos in a row line up.
+  return (
+    <figcaption
+      className={`${trackLabel} text-center text-caption whitespace-nowrap text-ink ${phoneLabel} max-md:flex max-md:min-h-[2.8em] max-md:items-end max-md:justify-center max-md:whitespace-normal`}
+    >
+      {children}
+    </figcaption>
+  );
 }
 
 type TileProps = {
@@ -166,19 +187,20 @@ type TileProps = {
   overlay?: ReactNode;
   /** Caption lines under the photo (SUIT DESIGN). */
   below?: string[];
+  className?: string;
 };
 
 /** A captioned photo tile (screens 26-27): caption above, photo in the deck's crop. */
-function Tile({ caption, image, crop, width = L.tileWidth, height = L.tileHeight, overlay, below }: TileProps) {
+function Tile({ caption, image, crop, width = L.tileWidth, height = L.tileHeight, overlay, below, className = "" }: TileProps) {
   return (
-    <figure className="flex flex-col items-center" style={{ width, maxWidth: "100%" }}>
+    <figure className={`flex flex-col items-center max-md:w-full! ${className}`} style={{ width, maxWidth: "100%" }}>
       <Caption>{caption}</Caption>
       <span className="relative block w-full overflow-hidden" style={{ aspectRatio: `${width} / ${height}`, marginTop: L.captionGap }}>
         <DeckPhoto image={image} crop={crop} width={width} />
         {overlay}
       </span>
       {below && below.length > 0 && (
-        <p className={`${trackLabel} text-center text-caption text-ink`} style={{ marginTop: L.suitCaptionTop }}>
+        <p className={`${trackLabel} text-center text-caption text-ink ${phoneLabel} max-md:mt-1!`} style={{ marginTop: L.suitCaptionTop }}>
           {below.map((line) => (
             <span key={line} className="block">
               {line}
@@ -210,7 +232,7 @@ function FabricTile({ caption, fabric, variant, sameAsJacket }: FabricTileProps)
       image={swatch.image}
       overlay={
         <span
-          className={`${trackLabel} absolute inset-x-0 -translate-y-1/2 text-center text-label text-paper`}
+          className={`${trackLabel} absolute inset-x-0 -translate-y-1/2 text-center text-label text-paper ${phoneLabel} max-md:px-1`}
           style={{ top: `${(L.swatchLabelCenter / L.tileHeight) * 100}%` }}
         >
           <span className="block">{swatch.label}</span>

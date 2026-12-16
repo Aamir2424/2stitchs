@@ -283,7 +283,7 @@ the price is predictable.
 5. All prices SHALL be VAT-exclusive. `calculatePrice()` SHALL NOT add VAT. The summary SHALL show
    "EXC. VAT" and the config VAT note ("VAT PAYABLE BY CUSTOMER AT THE TIME OF SHIPMENT").
 6. The total SHALL NOT include shipping, a discount or the free-shipping threshold. The threshold
-   (USD 500, unconfirmed) SHALL stay display-only and unconverted.
+   (AED 500, set by the owner; the design showed USD 500) SHALL stay display-only.
 7. The total SHALL be displayed as `AED <amount with 2 decimals>`, without a thousands separator,
    matching screen 26 ("AED 1267.00").
 

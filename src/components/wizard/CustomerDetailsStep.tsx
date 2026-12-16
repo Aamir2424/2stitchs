@@ -5,6 +5,7 @@ import { measurementLayout } from "@/src/config/measurements.config";
 import { customerDetailsStep } from "@/src/config/steps.config";
 import { customerLimits, parseCustomerDetails, type CustomerDraft, type CustomerField } from "@/src/lib/customer";
 import { StepNav, StepTitle, trackLabel, trackWide } from "./StepChrome";
+import { phoneBody, phoneInput, phoneLabel, phoneStepTop } from "./tracking";
 
 type Props = {
   customer: CustomerDraft;
@@ -40,12 +41,12 @@ export default function CustomerDetailsStep({ customer, onChange, onNext, onBack
   const failing: readonly CustomerField[] = result.ok ? [] : result.fields;
 
   return (
-    <section className="flex flex-col items-center px-4 pb-10" style={{ paddingTop: measurementLayout.titleTop }}>
+    <section className={`flex flex-col items-center px-4 pb-10 ${phoneStepTop}`} style={{ paddingTop: measurementLayout.titleTop }}>
       <StepTitle id={titleId} autoFocus={focusTitle}>
         {C.title}
       </StepTitle>
       {/* Sentence case, as approved: the existing text-body style, not uppercased. */}
-      <p className={`${trackLabel} max-w-[657px] text-center text-body text-ink`} style={{ marginTop: C.layout.subtitleTop }}>
+      <p className={`${trackLabel} max-w-[657px] text-center text-body text-ink ${phoneBody}`} style={{ marginTop: C.layout.subtitleTop }}>
         {C.subtitle}
       </p>
 
@@ -54,7 +55,7 @@ export default function CustomerDetailsStep({ customer, onChange, onNext, onBack
         noValidate
         aria-labelledby={titleId}
         onSubmit={(e) => e.preventDefault()}
-        className="flex flex-col"
+        className="flex flex-col max-md:mt-6! max-md:w-full! max-md:gap-1!"
         style={{ marginTop: C.layout.fieldsTop, width: P.inputWidth, maxWidth: "100%", gap: MESSAGE_GAP }}
       >
         {C.fields.map((field) => (
@@ -89,11 +90,11 @@ function DetailsField({ field, value, message, onChange, onBlur }: FieldProps) {
   const messageId = useId();
   return (
     <div className="flex flex-col items-center">
-      <label htmlFor={id} className={`${trackLabel} text-center text-caption text-ink`}>
+      <label htmlFor={id} className={`${trackLabel} text-center text-caption text-ink ${phoneLabel}`}>
         {field.label}
       </label>
       <div
-        className="w-full overflow-hidden rounded-control bg-burgundy focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-ink"
+        className="w-full overflow-hidden rounded-control bg-burgundy focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-ink max-md:mt-2! max-md:h-12!"
         style={{ height: P.inputHeight, marginTop: P.labelGap }}
       >
         <input
@@ -111,13 +112,14 @@ function DetailsField({ field, value, message, onChange, onBlur }: FieldProps) {
           aria-required="true"
           aria-invalid={message !== "" || undefined}
           aria-describedby={messageId}
-          className={`${trackWide} h-full w-full min-w-0 bg-transparent px-6 text-center text-button text-paper caret-paper outline-none`}
+          className={`${trackWide} h-full w-full min-w-0 bg-transparent px-6 text-center text-button text-paper caret-paper outline-none ${phoneInput} max-md:px-4 max-md:pl-[calc(1rem+0.15em)]`}
         />
       </div>
       <p
         id={messageId}
         aria-live="polite"
-        className={`${trackLabel} text-center text-caption text-maroon`}
+        // Phones: 12px, and the row grows when a message wraps.
+        className={`${trackLabel} text-center text-caption text-maroon ${phoneLabel} max-md:mt-1! max-md:h-auto! max-md:min-h-[1.4em]`}
         style={{ marginTop: MESSAGE_GAP, height: MESSAGE_LINE }}
       >
         {message}

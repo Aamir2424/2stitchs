@@ -31,7 +31,8 @@ export function titleOf(step: WizardStepId): string {
   throw new Error(`No title for step ${step}`);
 }
 
-export const heading = (page: Page) => page.locator("main h1");
+/** The visible page title. (After a client-side navigation Next keeps the previous page mounted but hidden.) */
+export const heading = (page: Page) => page.locator("main h1:visible");
 export const nextButton = (page: Page) => page.getByRole("button", { name: "NEXT", exact: true });
 export const backButton = (page: Page) => page.getByRole("button", { name: "BACK", exact: true });
 export const submitOrderButton = (page: Page) => page.getByRole("button", { name: summaryCopy.submitOrder, exact: true });

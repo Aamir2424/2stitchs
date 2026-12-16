@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { getAsset } from "@/src/config/assets";
 import {
   fabricFamilies,
@@ -37,6 +37,10 @@ const motion = "duration-500 ease-out motion-reduce:transition-none";
  * Fabric picker (screens 05-12). Six family tiles; choosing one slides it to the start of the row
  * and reveals that family's 2 x 5 swatch grid beside it. Clicking the selected tile again
  * slides it back and shows all six families.
+ *
+ * Below 768px (md) a separate layout is shown instead (MobilePicker): the families in two
+ * columns; tapping one slides the view left to its ten swatches, two columns by five rows, with a
+ * control to go back. The desktop markup is hidden there and unchanged above it.
  */
 export default function FabricPicker({ selection, onSelectFamily, onSelectSwatch, onNext, onBack, canGoNext, canGoBack, focusTitle }: Props) {
   const titleId = useId();
@@ -47,7 +51,7 @@ export default function FabricPicker({ selection, onSelectFamily, onSelectSwatch
   const open = expanded && family !== undefined;
 
   return (
-    <section className="flex flex-col items-center px-4 pb-10" style={{ paddingTop: L.titleTop }}>
+    <section className="flex flex-col items-center px-4 pb-10 max-md:pt-6!" style={{ paddingTop: L.titleTop }}>
       {/* Screens 11-12 (Tweed, Polyester Blend) use the alternate pattern (asset-manifest.md). */}
       {open && family.background === "alt" && (
         <>
@@ -60,8 +64,20 @@ export default function FabricPicker({ selection, onSelectFamily, onSelectSwatch
         {L.title}
       </StepTitle>
 
+      <MobilePicker
+        family={family}
+        open={open}
+        selected={selection?.swatch}
+        onOpen={(id) => {
+          onSelectFamily(id);
+          setExpanded(true);
+        }}
+        onClose={() => setExpanded(false)}
+        onSelectSwatch={onSelectSwatch}
+      />
+
       <div
-        className="relative w-full"
+        className="relative w-full max-md:hidden"
         style={{ marginTop: L.tilesTop, maxWidth: L.rowWidth, aspectRatio: `${L.rowWidth} / ${ROW_HEIGHT}` }}
       >
         {fabricFamilies.map((f, i) => {
@@ -282,5 +298,172 @@ function SwatchCell({ swatch, name, row, checked, tabbable, onSelect }: {
         className="pointer-events-none absolute inset-[9px] hidden border-2 border-dashed border-paper outline-2 outline-ink peer-focus-visible:block"
       />
     </label>
+  );
+}
+
+/** "Worsted Wool, starting from AED 799.00" (or the tile's note): the family button's name. */
+function familyName(family: FabricFamily): string {
+  return `${family.name}, ${family.tileNote ? family.tileNote.join(", ").toLowerCase() : `starting from ${formatBasePrice(family.basePrice)}`}`;
+}
+
+/**
+ * The picker below 768px. Two panels side by side; opening a family slides the row left to its
+ * swatches. The panel out of view is inert, so it can't be focused or read. Focus follows the
+ * slide: to the back control on opening, to the family's tile on going back.
+ */
+function MobilePicker({ family, open, selected, onOpen, onClose, onSelectSwatch }: {
+  family: FabricFamily | undefined;
+  open: boolean;
+  selected: string | undefined;
+  onOpen: (family: FabricFamilyId) => void;
+  onClose: () => void;
+  onSelectSwatch: (id: string) => void;
+}) {
+  const swatchesId = useId();
+  const backButton = useRef<HTMLButtonElement>(null);
+  const tiles = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
+  // Set only by a tap, so focus doesn't move when the step first renders.
+  const moveFocus = useRef(false);
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    if (open) backButton.current?.focus({ preventScroll: true });
+    else if (family) tiles.current[family.id]?.focus({ preventScroll: true });
+  }, [open, family]);
+
+  return (
+    <div className="mt-6 w-full overflow-hidden md:hidden">
+      <div
+        className={`flex w-[200%] items-start transition-transform duration-[250ms] ease-out motion-reduce:transition-none ${open ? "-translate-x-1/2" : "translate-x-0"}`}
+      >
+        <ul className="grid w-1/2 shrink-0 grid-cols-2 gap-x-3 gap-y-5" inert={open} aria-label="Fabric families">
+          {(fabricFamilies as readonly FabricFamily[]).map((f) => {
+            const isSelected = family?.id === f.id;
+            return (
+              <li key={f.id}>
+                <button
+                  ref={(el) => {
+                    tiles.current[f.id] = el;
+                  }}
+                  type="button"
+                  onClick={() => {
+                    onOpen(f.id as FabricFamilyId);
+                    moveFocus.current = true;
+                  }}
+                  aria-pressed={isSelected}
+                  aria-controls={swatchesId}
+                  aria-label={familyName(f)}
+                  className="group block w-full text-left outline-none"
+                >
+                  <span
+                    className={
+                      "relative block aspect-[4/5] w-full overflow-hidden outline-3 outline-offset-[2px] " +
+                      (isSelected ? "outline-burgundy " : "outline-transparent ") +
+                      "group-focus-visible:ring-2 group-focus-visible:ring-ink group-focus-visible:ring-offset-[7px]"
+                    }
+                  >
+                    <DeckPhoto image={f.tileImage} width={180} />
+                    {f.tileShade && <span aria-hidden className="absolute inset-0 bg-tile-shade" />}
+                    <span aria-hidden className="absolute inset-x-2 top-1/2 -translate-y-1/2 pl-[0.15em] text-center text-[12px] leading-[1.4] font-bold tracking-[0.15em] text-paper uppercase">
+                      {f.tileNote ? (
+                        f.tileNote.map((line) => (
+                          <span key={line} className="block">
+                            {line}
+                          </span>
+                        ))
+                      ) : (
+                        <>
+                          <span className="block">STARTING FROM</span>
+                          <span className="block">{formatBasePrice(f.basePrice)}</span>
+                        </>
+                      )}
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden
+                    className={`mt-2 block pl-[0.15em] text-center text-[12px] leading-[1.4] font-bold tracking-[0.15em] uppercase ${isSelected ? "text-burgundy" : "text-ink"}`}
+                  >
+                    {f.label}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="w-1/2 shrink-0" inert={!open}>
+          {family && (
+            <>
+              <button
+                ref={backButton}
+                type="button"
+                onClick={() => {
+                  onClose();
+                  moveFocus.current = true;
+                }}
+                aria-label={`${family.name}, selected. Show all fabric families`}
+                className="-ml-2 flex min-h-12 items-center gap-2 px-2 text-[14px] leading-[1.4] font-bold tracking-[0.2em] text-burgundy uppercase outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10 3L5 8l5 5" />
+                </svg>
+                {family.label}
+              </button>
+              <div
+                id={swatchesId}
+                role="radiogroup"
+                aria-label={`${family.name} swatches`}
+                className="mt-3 grid grid-cols-2 gap-3"
+              >
+                <MobileSwatches key={family.id} family={family} selected={selected} onSelect={onSelectSwatch} />
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileSwatches({ family, selected, onSelect }: { family: FabricFamily; selected: string | undefined; onSelect: (id: string) => void }) {
+  const name = useId();
+  return (
+    <>
+      {family.swatches.map((swatch, i) => {
+        const delta = formatSwatchDelta(swatch.priceDelta);
+        const checked = selected === swatch.id;
+        return (
+          <label key={swatch.id} className="group relative block aspect-square cursor-pointer overflow-hidden">
+            <input
+              type="radio"
+              name={name}
+              value={swatch.id}
+              checked={checked}
+              tabIndex={(selected === undefined ? i === 0 : checked) ? 0 : -1}
+              onChange={() => onSelect(swatch.id)}
+              aria-label={delta ? `${swatch.label.toLowerCase()}, ${delta}` : swatch.label.toLowerCase()}
+              className="peer sr-only"
+            />
+            <DeckPhoto image={swatch.image} crop={swatch.crop} width={180} />
+            <span
+              aria-hidden
+              className="absolute inset-x-2 top-1/2 flex -translate-y-1/2 flex-col items-center pl-[0.15em] text-center text-[12px] leading-[1.4] font-bold tracking-[0.15em] text-paper uppercase"
+            >
+              <span>{swatch.label}</span>
+              {delta && <span className="mt-[2px]">{delta}</span>}
+            </span>
+            <span
+              aria-hidden
+              className={`pointer-events-none absolute inset-0 border-[3px] border-burgundy shadow-[inset_0_0_0_2px_var(--color-paper)] ${checked ? "opacity-100" : "opacity-0"}`}
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-[9px] hidden border-2 border-dashed border-paper outline-2 outline-ink peer-focus-visible:block"
+            />
+          </label>
+        );
+      })}
+    </>
   );
 }

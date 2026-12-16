@@ -2,12 +2,10 @@
 // customer details step, the summary and the order confirmation. A page passes when nothing makes
 // it wider than the window and its main control is fully inside the window.
 //
-// KNOWN FAILURES: the mobile layout is not fixed yet. These cases are recorded with test.todo:
-// they run and print their result, but don't fail the suite. When the layout is fixed, they pass;
-// then move them out of KNOWN_OVERFLOW.
-//   - 390 px, every page: the site header is about 551 px wide (the region badge, cart and
-//     account icons stick out on the right).
-//   - 390 and 768 px, the summary: the review grid and the price block need about 1177 px.
+// KNOWN FAILURE: the summary at 768px (a tablet; the phone layout applies below 768px) still
+// needs about 1177px for the review grid and the price block. It is recorded with test.todo: it
+// runs and prints its result, but doesn't fail the suite. When the layout is fixed, it passes;
+// then take it out of KNOWN_OVERFLOW. Phones (360-430px) are covered by phones.browser.ts.
 
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
@@ -20,7 +18,7 @@ import { nextButton, submitOrderButton, walk } from "./wizard";
 const WIDTHS = [390, 768, 1440] as const;
 type Screen = "design" | "details" | "summary" | "confirmation";
 
-const KNOWN_OVERFLOW = new Set<string>(["design@390", "details@390", "summary@390", "summary@768", "confirmation@390"]);
+const KNOWN_OVERFLOW = new Set<string>(["summary@768"]);
 
 let h: Harness;
 let page: Page;
@@ -68,7 +66,7 @@ function layoutTests(screen: Screen) {
   for (const width of WIDTHS) {
     const name = `${screen} at ${width}px fits the window`;
     if (KNOWN_OVERFLOW.has(`${screen}@${width}`)) {
-      test.todo(`KNOWN FAILURE (mobile layout not fixed yet): ${name}`, () => checkLayout(screen, width));
+      test.todo(`KNOWN FAILURE (summary tablet layout not done yet): ${name}`, () => checkLayout(screen, width));
     } else {
       test(name, () => checkLayout(screen, width));
     }
