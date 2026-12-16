@@ -19,14 +19,13 @@ export const designCta: NavLink = { label: "DESIGN YOUR SUIT", href: "/design" }
 export const regionBadge = "AE";
 
 /**
- * Free-shipping promo strip.
- * UNCONFIRMED: the design shows "USD 500" while all prices are AED. Keep the design's value
- * and currency as-is until the owner confirms them. Do not convert the amount.
+ * Free-shipping promo strip: "FREE SHIPPING ON ORDERS OVER AED 500". The design showed "USD 500";
+ * the owner set it to AED 500, the currency of every price on the site.
  */
 export const freeShipping = {
   amount: 500,
-  currency: "USD",
-  confirmed: false,
+  currency: "AED",
+  confirmed: true,
 } as const;
 
 export function freeShippingMessage(): string {

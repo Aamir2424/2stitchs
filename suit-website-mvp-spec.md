@@ -320,21 +320,21 @@ exists; until then the code field is empty, never guessed.
 
 | Item | Current handling | Blocks |
 |---|---|---|
-| **Free-shipping threshold** (design says "USD 500" while prices are AED) | Kept as a config value (amount + currency), shown as in the design and marked unconfirmed. No conversion or exchange rate is assumed. | Launch |
+| **Free-shipping threshold** | Resolved: "FREE SHIPPING ON ORDERS OVER AED 500" (the design said USD 500; the owner set AED). A config value (amount + currency). | — |
 | **Fabric codes** (screen 27 shows "YC676240") | `fabric_code` stays empty for every swatch. | Production ticket codes |
 | **Wool & Cashmere fabric** (screen 27) | Not in any family; no swatch image. Not offered until supplied. | — |
 | **Thigh illustration** | Thigh screen shows text + input + marked "illustration pending" area. | Launch |
-| **Muller font licence and files** (primary typeface) | Required font; not loaded until licensed files are in `public/fonts/`. | Final typography |
+| **Typeface** | Resolved: Jost replaces Muller (whose files were never available), loaded with `next/font/google`. | — |
 | **Photo and video publication rights** for every deck asset | Pre-launch verification requirement. | Launch |
 | **Our Story copy** | Not in the design. | `/our-story` |
 
 ### Product decisions still open
 
-- **Currency**: prices are AED; only the shipping threshold is in USD (see above).
-- **Typography**: Muller is the primary typeface for headings, body, buttons, prices and
-  labels. Sizes, weights, line heights and letter-spacing are measured from the 41 reference
-  screenshots and kept in one central theme. Until licensed Muller files exist, the site
-  must not claim Muller is loaded (see `asset-manifest.md`, Fonts).
+- **Currency**: all prices and the shipping threshold (AED 500) are in AED.
+- **Typography**: Jost is the typeface for headings, body, buttons, prices and labels (it
+  replaces Muller, the design's font). Sizes, weights, line heights and letter-spacing are
+  measured from the 41 reference screenshots and kept in one central theme (see
+  `asset-manifest.md`, Fonts).
 - **Fulfilment**: who actually sews the suit? The whole checkout flow's meaning changes
   depending on whether you have a tailor/manufacturer partner lined up or are validating
   demand first.
@@ -353,5 +353,5 @@ All six fabric families; all five jacket styles with the waistcoat step only for
 Tweed base price AED 899 (from screen 11); "Tuxedo" in customer-facing copy; real
 measurement videos, one screen each; thigh uses a static illustration instead of the hips
 video; summary tiles reuse cropped verified step images where no dedicated thumbnail exists
-(see `asset-manifest.md`); Muller is the primary font with no substitute declared as Muller;
+(see `asset-manifest.md`); Jost is the primary font (replacing the design's Muller);
 monogram font styles use free, properly licensed fonts.

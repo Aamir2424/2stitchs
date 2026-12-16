@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Header from "@/src/components/Header";
 import PageBackground from "@/src/components/PageBackground";
 import PromoStrip from "@/src/components/PromoStrip";
+import { jost } from "@/src/fonts/jost";
 import "./globals.css";
 
-// Typeface: Muller (see DESIGN.md). No font files are loaded yet. Once licensed Muller
-// web fonts are in public/fonts/, load them here with next/font/local and point the
-// --font-muller token in app/globals.css at them. Until then the token falls back to
-// the generic system sans-serif; no other font stands in for Muller.
+// Typeface: Jost (src/fonts/jost.ts, DESIGN.md). Its class sets --font-jost on <html>, which
+// --font-sans in app/globals.css reads.
 
 export const metadata: Metadata = {
   title: "2Stitchs | Stitch Your Dream Suit",
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${jost.variable} h-full antialiased`}>
       <body className="isolate flex min-h-full flex-col">
         <PageBackground />
         <Header />

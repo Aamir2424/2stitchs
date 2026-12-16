@@ -17,8 +17,9 @@ came from. Built for screens 01–04, with prices, labels and inputs checked on 
     1 CSS px on a 1440 px-wide page**, and every size below is in CSS px at that width.
   - Type: cap heights measure 0.66–0.73 × the deck font size on every style checked (heading,
     hero title, hero price, eyebrow, step labels, tile labels, nav), the normal range for a
-    geometric sans like Muller. Glyph gaps confirm the wide tracking (heading: 12.1 px between
-    glyphs vs 9.64 px tracking plus side bearings).
+    geometric sans like Muller, the design's font (the site uses Jost; see "Typeface"). Glyph gaps
+    confirm the wide tracking (heading: 12.1 px between glyphs vs 9.64 px tracking plus side
+    bearings).
   - Colour: the screenshots carry a "Display" ICC profile. Converting the deck colours into
     that profile reproduces the flat screenshot pixels exactly: pill #611921 → #591F23 (every
     pixel inside the GET STARTED and hero pills), strip #545454 → #545454. Heading text is too
@@ -32,20 +33,19 @@ came from. Built for screens 01–04, with prices, labels and inputs checked on 
 
 | | |
 |---|---|
-| Family | **Muller** for everything: headings, body, buttons, prices, labels |
-| Weights | Muller Bold (700) for all uppercase UI text; Muller Regular (400) for running copy |
-| Token | `--font-muller` (also `--font-sans`, so it is the page default); utility `font-muller` |
-| Files | **Not available. Font-file integration is pending.** |
+| Family | **Jost** for everything: headings, body, buttons, prices, labels |
+| Weights | Jost Bold (700) for all uppercase UI text; Jost Regular (400) for running copy |
+| Token | `--font-sans` (the page default), `var(--font-jost), ui-sans-serif, system-ui, sans-serif` |
+| Files | `next/font/google` in `src/fonts/jost.ts` (variable font, Latin subset, `display: swap`) |
 
-The site does **not** load Muller, and no other font is loaded in its place or under its name. The
-token is `"Muller", ui-sans-serif, system-ui, sans-serif`, so browsers show the generic system
-sans-serif until licensed files exist. Because the fallback has different glyph widths, text widths
-and line breaks will differ from the screenshots until then; sizes, tracking and line heights are
-already correct.
+The design was drawn in **Muller**, whose licensed files were never available. Jost, a geometric sans
+under the SIL Open Font License, replaces it. `next/font` downloads Jost at build time and serves it
+from the site, so visitors' browsers never contact Google. Its class sets `--font-jost` on `<html>`
+(`app/layout.tsx`); `--font-sans` reads it in the `@theme inline` block of `app/globals.css`.
 
-To finish: confirm Muller's web-use licence, put the licensed web font files (Regular 400, Bold
-700) in `public/fonts/`, load them in `app/layout.tsx` with `next/font/local`, and point
-`--font-muller` at the loaded family. Never use the deck's embedded `.fntdata` files.
+Sizes, weights, tracking and line heights are the measured Muller values and are unchanged. Jost's
+glyph widths differ from Muller's, so text widths and line breaks can still differ slightly from the
+screenshots.
 
 Copy is typed in capitals in the design (no `text-transform`). Keep UI copy uppercase in the
 config, or apply `uppercase` consistently; the hero paragraph and measurement instructions are
@@ -105,7 +105,7 @@ Notes:
 - **The compact measurement layout (s30–s41)** draws its input and SAVE smaller than s29, so it
   has its own tokens: `text-unit-sm` (7.59 px) and `text-button-xs` (5.57 px), as in the deck.
 - **Typed measurement values** have no style in the design (the inputs are empty); they use
-  `text-button` in `paper`. Muller Regular 10.03 px (`text-body`) is used for all instruction text.
+  `text-button` in `paper`. Jost Regular 10.03 px (`text-body`) is used for all instruction text.
 - **Monogram "ABC" samples (s24)** use `text-monogram-sample`: 17.82 px, 700, line height 1.40
   (deck 24.95 px). Tracking is `tracking-monogram-wide` 0.137em for samples 1–2 (deck 2.44 px) and
   `tracking-monogram` 0.12em for samples 3–4 (2.13 px). Their fonts are in
@@ -240,15 +240,15 @@ utilities read those variables where they are used:
 | `--font-monogram-serif` | `var(--font-tinos), serif` | `font-monogram-serif` |
 
 They are only used by the "ABC" samples, so they aren't preloaded: the files are fetched when the
-monogram step first renders. The monogram input itself stays in Muller, as in the design.
+monogram step first renders. The monogram input itself uses the site typeface (Jost), where the
+design uses Muller.
 
 The chosen style is a style label for the tailor, not a guarantee of the embroidery typeface.
 Confirm with the tailor which embroidery fonts match (asset-manifest.md).
 
 ## Pending
 
-1. Muller licence and web font files (Regular 400, Bold 700) → `public/fonts/` + `next/font/local`.
-2. Responsive type and layout rules (no references). The measurement screens are laid out for
+1. Responsive type and layout rules (no references). The measurement screens are laid out for
    1440px; below that the text column wraps under the video.
-3. Focus and hover states (none in the design).
-4. Thigh illustration (s36), to replace the "ILLUSTRATION PENDING" area.
+2. Focus and hover states (none in the design).
+3. Thigh illustration (s36), to replace the "ILLUSTRATION PENDING" area.

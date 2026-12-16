@@ -48,8 +48,8 @@ Wizard options and prices live in config files, never hardcoded in JSX.
 - "TEH JACKET" -> "THE JACKET"
 - "TELL YOUR TAILOR WHAT YOU DESIRE" is fine; keep as is.
 - "TUXIDO SUITS" -> "TUXEDO SUITS" in all customer-facing copy (screens 03 and 13 show the typo).
-- Shipping banner says USD 500 but prices are AED: the threshold amount and currency are config
-  values, marked unconfirmed. Don't change the amount or convert it.
+- Shipping banner: "FREE SHIPPING ON ORDERS OVER AED 500" (owner decision; the design showed
+  USD 500). The amount and currency are config values in src/config/site.ts.
 
 ## v1 scope (decided; details in suit-website-mvp-spec.md and asset-manifest.md)
 - All 6 fabric families × 10 swatches; all 5 jacket styles; the waistcoat step only for 3-Piece.
@@ -62,12 +62,12 @@ Wizard options and prices live in config files, never hardcoded in JSX.
 - Photo and video publication rights must be verified before launch.
 
 ## Typography
-- Muller is the primary typeface for headings, body text, buttons, prices and labels.
+- Jost is the typeface for headings, body text, buttons, prices and labels (owner decision; it
+  replaces Muller, the design's font, whose files were never available).
 - Sizes, weights, line heights, letter-spacing and responsive steps are measured from the
   reference screenshots, never picked arbitrarily, and live only in the central theme.
-- Muller files are not available yet. Don't substitute another font, and never declare or report
-  Muller as loaded when it isn't. Once licensed web files exist, they go in public/fonts/ and are
-  loaded with next/font/local. Never use the PowerPoint-embedded .fntdata files.
+- Jost is loaded with next/font/google (src/fonts/jost.ts) and is the page default (--font-sans).
+  Never use the PowerPoint-embedded .fntdata files.
 - Monogram style fonts are free fonts with a licence that allows web embedding.
 
 ## Conventions

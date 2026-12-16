@@ -467,13 +467,12 @@ Muller, Muller Bold, Libre Baskerville, Arial Bold, Courier Prime Bold, Monotype
 Times New Roman Bold. **The embedded `.fntdata` files are never used on the website**: they are
 obfuscated PowerPoint embeds, and their web-use rights are unconfirmed.
 
-**Primary typeface: Muller (decided, files pending).**
-- Muller is used throughout the design: headings, body text, buttons, prices and labels.
-- It is commercial. Before embedding, its **web-use licence must be confirmed**. Once licensed
-  web font files are available, put them in `public/fonts/` and load them with `next/font/local`.
-- Until then: **font-file integration is pending.** The theme declares Muller as the intended
-  family, but no other font is substituted or labelled as Muller, and the site must not claim
-  Muller is loaded. Browsers fall back to a generic system font.
+**Primary typeface: Jost (decided and loaded).**
+- The design was drawn in Muller, a commercial font whose licensed files were never available. The
+  owner replaced it with **Jost** (SIL Open Font License), used for headings, body text, buttons,
+  prices and labels.
+- Jost is loaded with `next/font/google` (`src/fonts/jost.ts`), which downloads it at build time and
+  serves it from the site, and it is the page default (`--font-sans`; see `DESIGN.md`).
 - Sizes, weights, line heights, letter-spacing (the very wide tracking on uppercase headings) and
   responsive steps are **measured from the 41 reference screenshots** in Prompt 4, recorded in
   `DESIGN.md`, and declared once as Tailwind v4 `@theme` tokens / CSS variables in
@@ -538,7 +537,7 @@ updated in October 2026 so that it agrees with this manifest on every point belo
 | 7 | Design spells "TUXIDO". | **Resolved:** customer-facing copy says "Tuxedo". |
 | 8 | Thigh reuses the hips footage in the deck. | **Resolved:** not reused on thigh (misleading); thigh uses a static illustration (pending). |
 | 9 | Production ticket uses fabric codes, but no code list exists, and screen 27 uses an unlisted Wool & Cashmere fabric. | **Resolved for build:** codes empty ("CODE NOT ON FILE"); Wool & Cashmere not offered. **Needs external data** (below). |
-| 10 | Shipping banner says USD 500 while prices are AED. | **Resolved for build:** configurable amount and currency, shown as in the design and marked unconfirmed. No conversion. **Needs confirmation** (below). |
+| 10 | Shipping banner said USD 500 while prices are AED. | **Resolved:** the owner set it to "AED 500" ("FREE SHIPPING ON ORDERS OVER AED 500"), a config value in `src/config/site.ts`. |
 | 11 | README says the screen 13 preview uses the selected fabric colour; no such images exist. | **Resolved:** beige photos only. |
 
 ## Requires external confirmation
@@ -548,11 +547,11 @@ confirmed.
 
 | # | Item | Needed from | Current handling | Blocks launch |
 |---|---|---|---|---|
-| 1 | Muller web-font licence and licensed font files | Font vendor / owner | Font integration pending; no substitute labelled as Muller | Yes (final typography) |
+| 1 | Typeface | Owner | **Resolved:** Jost replaces Muller, loaded with `next/font/google` | No |
 | 2 | Monogram fonts: free licensed choices, and which embroidery fonts the tailor can actually stitch | Tailor | Chosen in Prompt 11, licence recorded in `DESIGN.md` | No |
 | 3 | Fabric-code list for the swatches | Fabric supplier / tailor | Codes empty, ticket shows "CODE NOT ON FILE" | No (needed for production) |
 | 4 | Wool & Cashmere fabric (swatch image, family, price) | Owner | Not offered | No |
-| 5 | Free-shipping threshold amount and currency | Owner | Config value from the design ("USD 500"), marked unconfirmed | Yes |
+| 5 | Free-shipping threshold amount and currency | Owner | **Resolved:** "AED 500", a config value | No |
 | 6 | Thigh illustration (or a real thigh video) | Owner / designer | Marked "illustration pending" area | Yes |
 | 7 | Publication rights for every photo and video in `powerpoint assets/` | Owner / photographer / video source | Used in development only | **Yes: pre-launch verification requirement** |
 | 8 | Our Story copy | Owner | Not in the design | For `/our-story` |

@@ -5,12 +5,7 @@
  * Sizes are CSS px at the 1440px-wide design (1 deck pt = 1 CSS px), written in rem (px / 16).
  */
 @theme {
-  /* Typeface. Muller is the required family, but NO Muller font files are loaded yet
-     (font-file integration pending; see DESIGN.md). Until licensed files are added in
-     public/fonts/ and loaded with next/font/local, browsers fall back to the generic
-     system sans-serif. */
-  --font-muller: "Muller", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-muller);
+  /* Typeface: Jost, the page default (--font-sans, in @theme inline below; DESIGN.md). */
   --font-weight-regular: 400;
   --font-weight-bold: 700;
 
@@ -168,6 +163,8 @@
  * are inline: the utilities read the variables where they are used.
  */
 @theme inline {
+  /* Jost, loaded with next/font/google (src/fonts/jost.ts), which sets --font-jost on <html>. */
+  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
   --font-monogram-sans: var(--font-arimo), sans-serif;
   --font-monogram-slab: var(--font-courier-prime), monospace;
   --font-monogram-script: var(--font-cormorant-garamond), serif;
