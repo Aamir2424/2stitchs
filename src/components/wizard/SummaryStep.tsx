@@ -36,8 +36,8 @@ type Failure = { kind: "invalidOrder" | "unavailable" } | { kind: "invalidCustom
  * id is recorded (which freezes this wizard) and the page is replaced by the order confirmation,
  * /order/<id>/confirmation (Task 8).
  *
- * Below 768px the tiles are two to a row (SummaryGrid), the price block follows them at full width,
- * and the review blocks below stack in one column.
+ * Below 1280px the tiles are three to a row (two on phones; SummaryGrid) and the price block
+ * follows them; on phones it is full width and the review blocks stack in one column.
  */
 export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
   const titleId = useId();
@@ -85,14 +85,14 @@ export default function SummaryStep({ onBack, canGoBack, focusTitle }: Props) {
 
   return (
     // No side padding: the price block's right edge is measured from the page edge (81px).
-    <section className={`${monogramFontVariables} flex flex-col items-center pb-10 max-md:px-4`}>
+    <section className={`${monogramFontVariables} flex flex-col items-center pb-10 max-md:px-4 md:max-xl:px-8`}>
       <div className="max-md:mt-6!" style={{ marginTop: L.titleTop }}>
         <StepTitle id={titleId} autoFocus={focusTitle}>
           {summaryCopy.title}
         </StepTitle>
       </div>
 
-      <div className="relative w-full max-w-[1440px] max-md:min-h-0!" style={{ minHeight: priceBottom() - L.titleTop - L.titleBoxHeight }}>
+      <div className="relative w-full max-w-[1440px] max-xl:min-h-0!" style={{ minHeight: priceBottom() - L.titleTop - L.titleBoxHeight }}>
         <SummaryGrid
           selections={selections}
           pantsFabric={pantsFabric}
@@ -144,7 +144,7 @@ function CustomerBlock({ customer }: { customer: CustomerDraft }) {
     : { name: customer.name.trim(), email: customer.email.trim(), phone: customer.phone.trim() };
   return (
     <TextBlock caption={summaryCopy.customerDetails}>
-      <dl className="grid gap-y-4 max-md:grid-cols-1!" style={{ gridTemplateColumns: summaryColumns, columnGap: L.columnGap }}>
+      <dl className="grid gap-y-4 md:max-xl:grid-cols-3! max-md:grid-cols-1!" style={{ gridTemplateColumns: summaryColumns, columnGap: L.columnGap }}>
         {customerDetailsStep.fields.map((field) => (
           <div key={field.id} className="min-w-0">
             <dt className={`${trackLabel} text-caption text-ink ${phoneLabel}`}>{field.label}</dt>
@@ -186,8 +186,8 @@ function PriceBlock({ total }: { total: string }) {
   const P = L.price;
   return (
     <div
-      // Phones: in the flow under the tiles, full width.
-      className="absolute right-gutter flex w-cta flex-col items-center max-md:static max-md:mt-8 max-md:w-full"
+      // Below 1280px: in the flow under the tiles, centred (full width on phones).
+      className="absolute right-gutter flex w-cta flex-col items-center max-xl:static max-xl:mx-auto max-xl:mt-8 max-md:w-full"
       style={{ top: P.top - L.titleTop - L.titleBoxHeight }}
     >
       <p className={`${trackLabel} text-center text-caption text-ink ${phoneLabel}`}>{summaryCopy.totalPrice}</p>

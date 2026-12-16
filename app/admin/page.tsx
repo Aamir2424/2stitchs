@@ -91,7 +91,7 @@ function ProductionTicket({ order }: { order: ProductionOrder }) {
   const note = selections.tailorNote?.trim();
   const width = { width: summaryGridWidth, maxWidth: "100%", transform: `translateX(${L.gridOffsetX}px)` };
   return (
-    <section className="flex flex-col items-center pb-10 max-md:px-4">
+    <section className="flex flex-col items-center pb-10 max-md:px-4 md:max-xl:px-8">
       <div className="max-md:mt-6!" style={{ marginTop: L.titleTop }}>
         <StepTitle id="ticket-title">{order.customerName}</StepTitle>
       </div>
@@ -102,7 +102,7 @@ function ProductionTicket({ order }: { order: ProductionOrder }) {
         marginTop={L.gridTop - (L.titleTop + L.titleBoxHeight)}
       />
       <p
-        className={`${trackLabel} mx-auto text-caption whitespace-pre-line text-ink uppercase ${phoneLabel} max-md:mt-8! max-md:w-full! max-md:[transform:none]!`}
+        className={`${trackLabel} mx-auto text-caption whitespace-pre-line text-ink uppercase ${phoneLabel} max-md:mt-8! max-xl:w-full! max-xl:[transform:none]!`}
         style={{ ...width, marginTop: ticketLayout.notesTop }}
       >
         {ticketCopy.notes}: {note || ticketCopy.noNotes}

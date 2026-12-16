@@ -109,14 +109,21 @@ export default function MonogramStep({ text, style, onTextChange, onSelectStyle,
                     aria-hidden
                     className={
                       // As in the reference: a white rounded square with a 1.5px burgundy outline.
-                      // The reference shows no selected state, so none is drawn.
                       // Inset shadow, not border: Chrome rounds a 1.5px border down to 1px.
-                      "block shrink-0 rounded-checkbox bg-paper shadow-[inset_0_0_0_1.5px_var(--color-burgundy)] " +
+                      "flex shrink-0 items-center justify-center rounded-checkbox bg-paper text-burgundy " +
+                      "shadow-[inset_0_0_0_1.5px_var(--color-burgundy)] " +
+                      // Selected (not in the reference, which shows none): a 3px border, the design's
+                      // stroke weight for a selection (screen 25), and a tick.
+                      "peer-checked:shadow-[inset_0_0_0_3px_var(--color-burgundy)] peer-checked:*:opacity-100 " +
                       "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink"
                     }
                     style={{ width: L.boxSize, height: L.boxSize }}
-                  />
-                  <span aria-hidden className={`${s.sampleClass} text-monogram-sample text-ink`}>
+                  >
+                    <svg viewBox="0 0 24 24" className="size-[62%] opacity-0" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  </span>
+                  <span aria-hidden className={`${s.sampleClass} text-monogram-sample text-ink peer-checked:text-burgundy`}>
                     {monogramStep.sample}
                   </span>
                 </label>

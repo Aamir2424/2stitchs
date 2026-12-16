@@ -75,3 +75,16 @@ export const orderConfirmation = {
     buttonTop: 46.5,
   },
 };
+
+/**
+ * The 404 page (app/not-found.tsx): any address the site doesn't serve, and an unknown order
+ * reference. PROPOSED copy, not yet approved by the owner; the deck has no screen for it. Layout
+ * and spacing follow the order confirmation.
+ */
+export const notFoundPage = {
+  title: "PAGE NOT FOUND",
+  // Sentence case, like the other messages (text-body, not uppercased).
+  message: "We couldn't find this page. The link may be wrong, or the page may have moved.",
+  homeLabel: "GO TO THE HOME PAGE",
+  homeHref: "/",
+};

@@ -23,12 +23,18 @@ export type PhoneCheckOptions = {
    * against this. Default: the document's client width.
    */
   screenWidth?: number;
+  /**
+   * The phone size rules (12px text, 16px field text, 48px buttons, full-width pills, 20-24px
+   * titles). Default true; false for tablets, which keep the desktop sizes and are only checked
+   * for fit (sideways scrolling, cut-off text, hidden or overlapping controls).
+   */
+  sizeRules?: boolean;
 };
 
 export async function phoneProblems(page: Page, options: PhoneCheckOptions = {}): Promise<string[]> {
   // tsx (esbuild keepNames) wraps the named functions below in __name(), which the page lacks.
   await page.evaluate("globalThis.__name ??= (fn) => fn");
-  return page.evaluate(({ controlsIn, screenWidth }) => {
+  return page.evaluate(({ controlsIn, screenWidth, sizeRules = true }) => {
     const problems: string[] = [];
     const vw = screenWidth ?? document.documentElement.clientWidth;
     const TOL = 1;
@@ -98,7 +104,7 @@ export async function phoneProblems(page: Page, options: PhoneCheckOptions = {})
       }
     }
     if (cut.length) problems.push(`text cut off: ${limit(cut).join("; ")}`);
-    if (small.length) problems.push(`text under 12px: ${limit(small).join("; ")}`);
+    if (small.length && sizeRules) problems.push(`text under 12px: ${limit(small).join("; ")}`);
 
     // 3. Controls: inside the window, not covered, not overlapping one another.
     const controls = [
@@ -141,6 +147,7 @@ export async function phoneProblems(page: Page, options: PhoneCheckOptions = {})
     if (covered.length) problems.push(`controls hidden under something: ${limit(covered).join("; ")}`);
 
     // 4. Size rules for buttons, fields and titles.
+    if (!sizeRules) return problems;
     const contentWidth = vw - 32;
     const short: string[] = [];
     const narrow: string[] = [];

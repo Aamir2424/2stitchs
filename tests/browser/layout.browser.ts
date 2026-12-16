@@ -2,10 +2,8 @@
 // customer details step, the summary and the order confirmation. A page passes when nothing makes
 // it wider than the window and its main control is fully inside the window.
 //
-// KNOWN FAILURE: the summary at 768px (a tablet; the phone layout applies below 768px) still
-// needs about 1177px for the review grid and the price block. It is recorded with test.todo: it
-// runs and prints its result, but doesn't fail the suite. When the layout is fixed, it passes;
-// then take it out of KNOWN_OVERFLOW. Phones (360-430px) are covered by phones.browser.ts.
+// Phones (360-430px) are covered in more detail by phones.browser.ts, tablet widths of the summary
+// by tablets.browser.ts.
 
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
@@ -18,7 +16,6 @@ import { nextButton, submitOrderButton, walk } from "./wizard";
 const WIDTHS = [390, 768, 1440] as const;
 type Screen = "design" | "details" | "summary" | "confirmation";
 
-const KNOWN_OVERFLOW = new Set<string>(["summary@768"]);
 
 let h: Harness;
 let page: Page;
@@ -64,12 +61,7 @@ async function checkLayout(screen: Screen, width: number) {
 
 function layoutTests(screen: Screen) {
   for (const width of WIDTHS) {
-    const name = `${screen} at ${width}px fits the window`;
-    if (KNOWN_OVERFLOW.has(`${screen}@${width}`)) {
-      test.todo(`KNOWN FAILURE (summary tablet layout not done yet): ${name}`, () => checkLayout(screen, width));
-    } else {
-      test(name, () => checkLayout(screen, width));
-    }
+    test(`${screen} at ${width}px fits the window`, () => checkLayout(screen, width));
   }
 }
 

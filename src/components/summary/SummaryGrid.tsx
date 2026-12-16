@@ -25,15 +25,18 @@ import {
 export const summaryColumns = `${L.tileWidth}px ${L.suitDesignWidth}px ${L.tileWidth}px ${L.tileWidth}px ${L.tileWidth}px`;
 export const summaryGridWidth = 4 * L.tileWidth + L.suitDesignWidth + 4 * L.columnGap;
 
-/**
- * Below 768px (phones) the five columns become two: the column wrappers dissolve (display:
- * contents) so every tile is a grid cell, and the tall SUIT DESIGN tile spans two rows. The deck's
- * 2.95px offset is dropped, since it would push a full-width grid past the screen edge.
- */
 /** A value under its caption on phones (measurements, customer details): 14px. */
 export const phoneValue = "max-md:pl-[0.1em] max-md:text-[14px] max-md:leading-[1.4] max-md:tracking-[0.1em]";
 
-const phoneGrid = "max-md:w-full! max-md:[transform:none]! max-md:grid-cols-2! max-md:gap-x-3! max-md:gap-y-6";
+/**
+ * The five-column grid needs about 1177px. Below 1280px it becomes three columns (tablets, 768px
+ * and up, desktop type sizes) or two (phones, below 768px): the column wrappers dissolve
+ * (display: contents) so every tile is a grid cell, and the tall SUIT DESIGN tile spans two rows.
+ * The deck's 2.95px offset is dropped, since it would push a full-width grid past the screen edge.
+ */
+const phoneGrid =
+  "max-xl:w-full! max-xl:[transform:none]! max-xl:gap-y-6 " +
+  "md:max-xl:grid-cols-3! md:max-xl:gap-x-4! max-md:grid-cols-2! max-md:gap-x-3!";
 
 type GridProps = {
   selections: WizardSelections;
@@ -72,7 +75,7 @@ export function SummaryGrid({ selections, pantsFabric, variant, marginTop }: Gri
         className={`mx-auto grid ${phoneGrid} max-md:mt-6!`}
         style={{ ...gridStyle, gridTemplateColumns: summaryColumns, columnGap: L.columnGap, marginTop }}
       >
-        <div className="flex flex-col max-md:contents" style={{ gap: L.rowGap }}>
+        <div className="flex flex-col max-xl:contents" style={{ gap: L.rowGap }}>
           {selections.fabric && <FabricTile caption={jacketCaption} fabric={selections.fabric} variant={variant} />}
           {pantsFabric && (
             <FabricTile caption={summaryCopy.pantsFabric} fabric={pantsFabric} variant={variant} sameAsJacket={reusesJacketFabric} />
@@ -87,7 +90,7 @@ export function SummaryGrid({ selections, pantsFabric, variant, marginTop }: Gri
             width={L.suitDesignWidth}
             height={2 * L.tileHeight + L.rowGap + 13.16 + L.captionGap}
             below={suitCaption}
-            className="max-md:row-span-2"
+            className="max-xl:row-span-2"
           />
         )}
 
@@ -98,7 +101,7 @@ export function SummaryGrid({ selections, pantsFabric, variant, marginTop }: Gri
             ["waistband", "cuff"],
           ] as const
         ).map((pair) => (
-          <div key={pair[0]} className="flex flex-col max-md:contents" style={{ gap: L.rowGap }}>
+          <div key={pair[0]} className="flex flex-col max-xl:contents" style={{ gap: L.rowGap }}>
             {pair.map((row) => {
               const tile = detail(row);
               return tile && <DetailTile key={row} tile={tile} />;
@@ -109,7 +112,7 @@ export function SummaryGrid({ selections, pantsFabric, variant, marginTop }: Gri
 
       {waistcoat && (
         // 3-Piece only. The design has no waistcoat tile; it goes under the fabrics column.
-        <div className={`mx-auto max-md:grid ${phoneGrid} max-md:mt-6!`} style={{ ...gridStyle, marginTop: L.rowGap }}>
+        <div className={`mx-auto max-xl:grid ${phoneGrid} max-xl:mt-6!`} style={{ ...gridStyle, marginTop: L.rowGap }}>
           <DetailTile tile={waistcoat} />
         </div>
       )}
@@ -137,7 +140,7 @@ export function MonogramBlock({ selections }: { selections: WizardSelections }) 
 export function MeasurementsBlock({ selections }: { selections: WizardSelections }) {
   return (
     <TextBlock caption={summaryCopy.measurements}>
-      <dl className="grid gap-y-4 max-md:grid-cols-2! max-md:gap-x-3!" style={{ gridTemplateColumns: summaryColumns, columnGap: L.columnGap }}>
+      <dl className="grid gap-y-4 md:max-xl:grid-cols-3! max-md:grid-cols-2! max-md:gap-x-3!" style={{ gridTemplateColumns: summaryColumns, columnGap: L.columnGap }}>
         {(Object.keys(measurementFields) as MeasurementFieldId[]).map((field) => {
           const value = selections.measurements?.[field];
           if (value === undefined) return null;
@@ -167,10 +170,10 @@ export function TextBlock({ caption, children }: { caption: string; children: Re
 
 function Caption({ children }: { children: ReactNode }) {
   // One line, centred, even when wider than the tile (the deck widens the PANTS FABRIC box).
-  // Phones: wraps inside the half-width tile; two lines are kept free so the photos in a row line up.
+  // Below 1280px: wraps inside the narrower tile; two lines are kept free so the photos in a row line up.
   return (
     <figcaption
-      className={`${trackLabel} text-center text-caption whitespace-nowrap text-ink ${phoneLabel} max-md:flex max-md:min-h-[2.8em] max-md:items-end max-md:justify-center max-md:whitespace-normal`}
+      className={`${trackLabel} text-center text-caption whitespace-nowrap text-ink ${phoneLabel} max-xl:flex max-xl:min-h-[2.8em] max-xl:items-end max-xl:justify-center max-xl:whitespace-normal`}
     >
       {children}
     </figcaption>
@@ -193,7 +196,7 @@ type TileProps = {
 /** A captioned photo tile (screens 26-27): caption above, photo in the deck's crop. */
 function Tile({ caption, image, crop, width = L.tileWidth, height = L.tileHeight, overlay, below, className = "" }: TileProps) {
   return (
-    <figure className={`flex flex-col items-center max-md:w-full! ${className}`} style={{ width, maxWidth: "100%" }}>
+    <figure className={`flex flex-col items-center max-xl:w-full! ${className}`} style={{ width, maxWidth: "100%" }}>
       <Caption>{caption}</Caption>
       <span className="relative block w-full overflow-hidden" style={{ aspectRatio: `${width} / ${height}`, marginTop: L.captionGap }}>
         <DeckPhoto image={image} crop={crop} width={width} />
