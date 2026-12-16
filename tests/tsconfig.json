@@ -1,0 +1,13 @@
+{
+  // Used only by the test runner (TSX_TSCONFIG_PATH in the "test" script), never by Next.js or tsc.
+  // It adds one path on top of the app's own: "server-only" is not an installed package (Next.js
+  // resolves it while bundling), so plain Node can't load the server modules that import it. Here
+  // it points at an empty stub. Paths are relative to this folder.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["../*"],
+      "server-only": ["./setup/server-only.ts"]
+    }
+  }
+}
