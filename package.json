@@ -12,7 +12,7 @@
     "test:browser": "next build && TSX_TSCONFIG_PATH=tests/tsconfig.json node --import tsx --test --test-concurrency=1 \"tests/browser/*.browser.ts\""
   },
   "dependencies": {
-    "next": "16.4.2",
+    "next": "16.5.2",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
@@ -23,7 +23,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.5.2",
     "playwright": "^1.66.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.16",
