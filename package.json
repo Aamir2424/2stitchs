@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "TSX_TSCONFIG_PATH=tests/tsconfig.json node --import tsx --test \"tests/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "test:browser": "next build && TSX_TSCONFIG_PATH=tests/tsconfig.json node --import tsx --test --test-concurrency=1 \"tests/browser/*.browser.ts\""
   },
   "dependencies": {
     "next": "16.4.2",
@@ -23,6 +24,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
+    "playwright": "^1.66.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.16",
     "typescript": "^5"

@@ -12,13 +12,13 @@ import { orderConfirmationPath } from "@/src/lib/order-paths";
 import { getOrderReference, type OrderRecord } from "@/src/server/orders";
 import { config, proxy } from "@/proxy";
 import { completeSelections, validCustomer } from "./helpers/fixtures";
-import { useTempOrdersDir, type TempOrdersDir } from "./helpers/orders-dir";
+import { createTempOrdersDir, type TempOrdersDir } from "./helpers/orders-dir";
 
 const NOT_FOUND_PATH = "/order-not-found";
 
 let store: TempOrdersDir;
 beforeEach(async () => {
-  store = await useTempOrdersDir();
+  store = await createTempOrdersDir();
 });
 afterEach(async () => {
   await store.cleanup();

@@ -20,7 +20,7 @@ export type TempOrdersDir = {
   cleanup(): Promise<void>;
 };
 
-export async function useTempOrdersDir(): Promise<TempOrdersDir> {
+export async function createTempOrdersDir(): Promise<TempOrdersDir> {
   const base = await realpath(tmpdir());
   const dir = await mkdtemp(path.join(base, PREFIX));
   assertDisposable(dir, base);

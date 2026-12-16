@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, test, type TestContext } from "node:te
 import { submitOrder, type SubmitOrderInput } from "@/app/design/actions";
 import { createOrder, type OrderRecord } from "@/src/server/orders";
 import { clone, completeSelections, example, measurements, storedCustomer, validCustomer } from "./helpers/fixtures";
-import { useTempOrdersDir, type TempOrdersDir } from "./helpers/orders-dir";
+import { createTempOrdersDir, type TempOrdersDir } from "./helpers/orders-dir";
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -24,7 +24,7 @@ function muteErrors(t: TestContext) {
 
 let store: TempOrdersDir;
 beforeEach(async () => {
-  store = await useTempOrdersDir();
+  store = await createTempOrdersDir();
 });
 afterEach(async () => {
   await store.cleanup();
